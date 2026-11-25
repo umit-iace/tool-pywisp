@@ -132,8 +132,8 @@ To update the canvas, it is recommended to use
 
     self.canvas.draw_idle()
 
-The GUI offers light and dark themes (``View`` → ``Theme``), the button right of the visualizer
-selection switches between the last used light and dark theme. The axes of a
+The GUI offers light and dark themes (``View`` → ``Theme``), the button at the right end of the toolbar
+switches between the last used light and dark theme. The axes of a
 :class:`~pywisp.visualization.MplVisualizer` follow the theme, visualizers drawing further elements in theme
 colors override :func:`~pywisp.visualization.Visualizer.updateTheme`, it is called after loading the
 visualizer and after every switch.
@@ -209,22 +209,29 @@ output.
 Plots and View
 ~~~~~~~~~~~~~~
 
-The plots are shown in the plot area in the center of the GUI, as tabs next to the animation. The ``+`` tab next to
-the ``Data`` dock adds a plot, a double click on its tab renames it, and its close button removes it. The ``Data``
-dock lists the data points of the experiment. A checked data point is shown in the current plot, that is the plot
+The plots are shown as tabs in the plot area in the center of the GUI, between the docks on the left and the ``Data``
+dock on the right. If a visualizer is registered, the plot area starts with the animation, otherwise with an ``Add plot`` button
+like after closing all plots (and the visualizer selection in the toolbar is left out). The ``+`` after the last tab of each tab group adds a plot.
+A double click on a plot tab edits its title in place (``Enter`` applies it, ``Esc`` cancels), a right click offers
+``Rename`` and ``Close``, and the ``×`` of the tab or a middle click closes the plot. The animation cannot be closed.
+The ``Data`` dock lists the data points of the experiment. A checked data point is shown in the current plot, that is the plot
 that was shown or clicked last, its name is shown above the list. Checking a data point without a plot adds one. A
 right click on a checked data point changes the color of its curve or its interpolation, linear or zero-order hold.
 Below the list, the moving window of the current plot is switched on or off and its length is set in seconds, the
 same as in the context menu of the plot.
 
-``Separate Y Axes`` in the context menu of a plot shows each curve on its own y axis in the color of the curve: the
-first curve keeps the left axis, the others get an axis to the right. The axes scale automatically. Dragging or
+``Own Y axis`` in the context menu of a checked data point shows its curve on its own y axis to the right, in the
+color of the curve, the other curves keep the left axis. The axes scale automatically. Dragging or
 scrolling on an axis changes its range and turns its automatic scaling off, ``Auto Range All`` turns it on again for
 all axes, a right click on an axis offers it for that axis alone. Dragging and scrolling in the plot itself moves the
 time axis and the left axis.
 
-All docks can be moved: dragged onto another dock they become tabs, dragged to its side they are shown next to it,
-e.g. to show plots above each other. Plots and the animation stay in the plot area, the other docks around it.
+All docks can be moved: dragged onto another dock they become tabs, dragged to its side they are shown next to it.
+In the plot area a plot or the animation is moved by its tab: dragged along the tab bar it changes its place among
+the tabs, dragged out of the bar onto the side of another plot it is shown left, right, above or below it, like in
+JupyterLab. Plots and the animation stay in the plot area, a tab dropped elsewhere goes back. The other docks are
+arranged around the plot area. Views saved by versions with the ``Data`` dock inside the plot area are not
+restored, the standard view is used instead.
 ``View > Save view as default`` stores the arrangement for the user, it is restored at the next start and by
 ``View > Load default view``. ``View > Reset default view`` returns to the standard view.
 
@@ -245,7 +252,7 @@ To save the configuration the ``defaults.sreg`` ``Config`` section can be extend
     MovingWindowSize:    <time in s>
     MovingWindowEnable:  <True..enable moving window, False..disable moving window>
     downsamplingMethod:  <peak, mean, subsample or off>
-    SeparateYAxes:       <True..each curve on its own y axis, False..one y axis for all curves>
+    SeparateYAxes:       <True..each curve but the first on its own y axis, False..one y axis for all curves>
 
 The configuration file is checked when it is loaded. Unknown keys, settings that do not
 exist in a module and malformed remote widgets are reported in the log. Experiments that

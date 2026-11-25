@@ -14,7 +14,7 @@ import pytest
 import yaml
 from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, QPointF, Qt
 from PyQt6.QtGui import QMouseEvent
-from PyQt6.QtWidgets import QApplication, QFileDialog, QLabel, QTabBar
+from PyQt6.QtWidgets import QApplication, QDockWidget, QFileDialog, QLabel, QTabBar, QWidget
 
 import pywisp as pw
 from pywisp.connectionManager import ConnectionManager
@@ -76,12 +76,30 @@ class Dummy(pw.ExperimentModule):
         return {'Time': t, 'DataPoints': {'x': x}}
 
 
+class DummyVisualizer(pw.MplVisualizer):
+    def update(self, dataPoints):
+        pass
+
+
 @pytest.fixture
 def gui(qtbot, cleanRegistry, tmp_path, monkeypatch):
     # the dummy rigs never answer, do not wait long for them
     monkeypatch.setattr(ConnectionManager, "answerTimeout", 50)
     pw.registerConnection(DummyConnection)
     pw.registerConnection(DummySerial)
+    pw.registerExperimentModule(Dummy)
+    # the plot area has the animation
+    pw.registerVisualizer(DummyVisualizer)
+    (tmp_path / "default.sreg").write_text(SREG)
+    form = pw.MainGui()
+    qtbot.addWidget(form)
+    return form
+
+
+@pytest.fixture
+def plainGui(qtbot, cleanRegistry, tmp_path):
+    """ without a visualizer """
+    pw.registerConnection(DummyConnection)
     pw.registerExperimentModule(Dummy)
     (tmp_path / "default.sreg").write_text(SREG)
     form = pw.MainGui()
@@ -186,6 +204,19 @@ def test_theme_toggle(themeGui):
 def test_unknown_theme_falls_back_to_system(themeGui):
     themeGui.setTheme('removed theme')
     assert themeGui._settings.value("theme/name") == 'System'
+
+
+def test_theme_switch_reaches_data_dock(themeGui):
+    """ the plot area ends up under the style sheet style, its widgets followed only the first switch """
+    from PyQt6.QtGui import QPalette
+    gui = themeGui
+    gui.plotManager.addPlot()
+    gui.show()
+    spinBox = gui.plotManager.movingWindowSize
+    for name, base in [('Dark', '#191919'), ('Light', '#ffffff'), ('Dark', '#191919'), ('Solarized Light', '#fdf6e3')]:
+        gui.setTheme(name)
+        QApplication.processEvents()
+        assert spinBox.palette().color(QPalette.ColorRole.Base).name() == base
 
 
 def test_theme_is_restored_after_restart(themeGui, qtbot):
@@ -1034,7 +1065,8 @@ def test_plot_manager_shows_measurement(gui, qtbot):
     item = treeItem(pm, 'x')
     item.setCheckState(0, Qt.CheckState.Checked)
     assert list(pm.plotDocks) == ['plot_000'] and pm.currentPlot == 'plot_000'
-    assert gui.plotArea.tabifiedDockWidgets(gui.animationDock) == [pm.plotDocks['plot_000']]
+    assert [d for d in gui.plotArea.tabifiedDockWidgets(gui.animationDock) if d not in pm.addTabDocks] \
+        == [pm.plotDocks['plot_000']]
     assert tree.headerItem().text(0) == "Shown in: plot_000" and not item.icon(0).isNull()
     gui.updateDataPlots()
     x, y = pm.plotCharts['plot_000'].plotCurves['x'].getData()
@@ -1087,6 +1119,16 @@ def test_curve_color_and_interpolation(gui, monkeypatch):
     interpolations()[0].trigger()
     assert chart.curveStepMode('x') is None
 
+    def ownAxis():
+        return pm._contextMenu(item).actions()[2]
+
+    assert ownAxis().isCheckable() and not ownAxis().isChecked()
+    ownAxis().trigger()
+    assert chart.hasOwnAxis('x') and list(chart.axisViews) == ['x']
+    assert ownAxis().isChecked()
+    ownAxis().trigger()
+    assert not chart.hasOwnAxis('x') and chart.axisViews == {}
+
 
 def test_chosen_curve_color_is_kept(gui):
     from PyQt6.QtGui import QColor
@@ -1107,27 +1149,123 @@ def test_chosen_curve_color_is_kept(gui):
     assert chart.curveColor('c') == QColor('#123456')
 
 
-def test_rename_plot(gui, qtbot, monkeypatch):
-    from PyQt6.QtWidgets import QInputDialog, QTabBar
+def plotTabs(gui):
+    """ the tab groups of the plot area: {tab titles: (tab bar, title of the shown tab)} """
+    # Qt keeps tab bars of dissolved tab groups outside of the window
+    return {tuple(bar.tabText(i) for i in range(bar.count())): (bar, bar.tabText(bar.currentIndex()))
+            for bar in gui.plotArea.findChildren(QTabBar) if bar.isVisible() and bar.x() >= 0 and bar.count()}
+
+
+def test_rename_plot_in_place(gui, qtbot):
+    from PyQt6.QtWidgets import QLineEdit
     pm = gui.plotManager
     gui.show()
     pm.addPlot()
     pm.addPlot()
-    monkeypatch.setattr(QInputDialog, 'getText', lambda *args, **kwargs: ("Speed", True))
+    qtbot.waitUntil(lambda: ('Animation', 'plot_000', 'plot_001', '+') in plotTabs(gui))
+    bar, _ = plotTabs(gui)[('Animation', 'plot_000', 'plot_001', '+')]
 
-    # a double click on the tab renames the plot, the object name stays for the saved view
-    qtbot.waitUntil(lambda: any(bar.isVisible() and 'plot_000' in [bar.tabText(i) for i in range(bar.count())]
-                                for bar in gui.plotArea.findChildren(QTabBar)))
-    bar = next(bar for bar in gui.plotArea.findChildren(QTabBar)
-               if bar.isVisible() and 'plot_000' in [bar.tabText(i) for i in range(bar.count())])
-    index = [bar.tabText(i) for i in range(bar.count())].index('plot_000')
-    qtbot.mouseDClick(bar, Qt.MouseButton.LeftButton, pos=bar.tabRect(index).center())
+    # a double click edits the title on the tab, enter applies it, the object name stays for the saved view
+    qtbot.mouseDClick(bar, Qt.MouseButton.LeftButton, pos=bar.tabRect(1).center())
+    edit = pm._titleEdit
+    assert isinstance(edit, QLineEdit) and edit.parent() is bar and edit.text() == 'plot_000'
+    assert edit.geometry() == bar.tabRect(1)
+    edit.setText("Speed")
+    qtbot.keyClick(edit, Qt.Key.Key_Return)
     dock = pm.plotDocks['plot_000']
     assert dock.windowTitle() == "Speed" and dock.objectName() == 'plot_000'
+    assert pm.plotCharts['plot_000'].title == "Speed" and pm._titleEdit is None
 
-    # titles are unique
-    pm.renamePlot('plot_001')
-    assert pm.plotDocks['plot_001'].windowTitle() == 'plot_001'
+    # escape keeps the title
+    pm.editTitle(bar, 2)
+    pm._titleEdit.setText("Other")
+    qtbot.keyClick(pm._titleEdit, Qt.Key.Key_Escape)
+    assert pm._titleEdit is None and pm.plotDocks['plot_001'].windowTitle() == 'plot_001'
+
+    # titles are unique, the ones of "+" and the animation cannot be taken
+    for title in ("Speed", "+", "Animation", " "):
+        pm.renamePlot('plot_001', title)
+        assert pm.plotDocks['plot_001'].windowTitle() == 'plot_001'
+    # the animation is not renamed
+    qtbot.mouseDClick(bar, Qt.MouseButton.LeftButton, pos=bar.tabRect(0).center())
+    assert pm._titleEdit is None and gui.animationDock.windowTitle() == 'Animation'
+
+
+def test_tab_context_menu_and_middle_click(gui, qtbot, monkeypatch):
+    from PyQt6.QtGui import QContextMenuEvent
+    from PyQt6.QtWidgets import QMenu
+    pm = gui.plotManager
+    gui.show()
+    pm.addPlot()
+    pm.addPlot()
+    qtbot.waitUntil(lambda: ('Animation', 'plot_000', 'plot_001', '+') in plotTabs(gui))
+    bar, _ = plotTabs(gui)[('Animation', 'plot_000', 'plot_001', '+')]
+    shown = []
+    monkeypatch.setattr(QMenu, 'exec', lambda menu, *args: shown.append([a.text() for a in menu.actions()]))
+
+    def rightClick(index):
+        pos = bar.tabRect(index).center()
+        QApplication.sendEvent(bar, QContextMenuEvent(QContextMenuEvent.Reason.Mouse, pos, bar.mapToGlobal(pos)))
+
+    # a plot tab can be renamed and closed, the animation and the "+" have no menu
+    for index in range(bar.count()):
+        rightClick(index)
+    assert shown == [["&Rename", "&Close"]] * 2
+    menu = pm._tabMenu(bar, 1)
+    menu.actions()[0].trigger()
+    assert pm._titleEdit.text() == 'plot_000'
+    pm._finishTitleEdit(False)
+    menu.actions()[1].trigger()
+    assert list(pm.plotDocks) == ['plot_001']
+
+    # the close buttons of the plot tabs and the middle button close them, the animation stays
+    qtbot.waitUntil(lambda: ('Animation', 'plot_001', '+') in plotTabs(gui))
+    side = QTabBar.ButtonPosition.RightSide
+    assert [bar.tabButton(i, side) is not None for i in range(bar.count())] == [False, True, False]
+    bar.tabButton(1, side).click()
+    assert pm.plotDocks == {}
+    pm.addPlot()
+    qtbot.waitUntil(lambda: ('Animation', 'plot_000', '+') in plotTabs(gui))
+    qtbot.mouseClick(bar, Qt.MouseButton.MiddleButton, pos=bar.tabRect(0).center())
+    qtbot.mouseClick(bar, Qt.MouseButton.MiddleButton, pos=bar.tabRect(1).center())
+    assert pm.plotDocks == {} and gui.animationDock.isVisible()
+
+
+def test_no_menu_to_hide_docks(gui, qtbot):
+    from PyQt6.QtGui import QContextMenuEvent
+    from PyQt6.QtWidgets import QMenu
+    gui.show()
+    qtbot.waitExposed(gui)
+    assert gui.createPopupMenu() is None
+    # a right click on the title of a dock of the window or of the plot area
+    for dock in (gui.logDock, gui.animationDock):
+        pos = QPoint(5, 5)
+        QApplication.sendEvent(dock, QContextMenuEvent(QContextMenuEvent.Reason.Mouse, pos, dock.mapToGlobal(pos)))
+        QCoreApplication.processEvents()
+        assert QApplication.activePopupWidget() is None
+        assert not [m for m in gui.findChildren(QMenu) if m.isVisible()]
+
+
+def test_plot_area_without_visualizer(plainGui, qtbot):
+    from PyQt6.QtWidgets import QPushButton
+    gui = plainGui
+    pm = gui.plotManager
+    gui.show()
+    # neither an animation nor a choice of visualizers
+    assert gui.visComboBox not in [gui.toolbarExp.widgetForAction(a) for a in gui.toolbarExp.actions()]
+    assert gui.animationDock not in gui.plotArea.findChildren(QDockWidget) and not gui.animationDock.isVisible()
+    # and no plot at the start, the plot area offers to add one like after closing all plots
+    QCoreApplication.processEvents()
+    assert not pm.plotDocks
+    lone = next(filter(pm._inLayout, pm.addTabDocks))
+    qtbot.waitUntil(lambda: not plotTabs(gui) and lone.isVisible())
+    qtbot.mouseClick(lone.findChild(QPushButton), Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: plotTabs(gui).get(('plot_000', '+'), (None, None))[1] == 'plot_000')
+    assert list(pm.plotDocks) == ['plot_000'] and pm.currentPlot == 'plot_000'
+    assert not pm.plotDocks['plot_000'].features() & QDockWidget.DockWidgetFeature.DockWidgetFloatable
+
+    pm.closeAllPlots()
+    qtbot.waitUntil(lambda: not plotTabs(gui) and lone.isVisible())
 
 
 def test_array_checked_before_its_elements_are_known(gui, monkeypatch):
@@ -1512,9 +1650,10 @@ def test_standard_dock_layout(gui):
     assert [gui.dockWidgetArea(d) for d in (gui.experimentDock, gui.propertyDock, gui.remoteDock)] == [left] * 3
     assert gui.dockWidgetArea(gui.logDock) == bottom
     assert gui.corner(Qt.Corner.BottomLeftCorner) == gui.corner(Qt.Corner.BottomRightCorner) == bottom
-    # the animation and the plots in the plot area, the data points right of them
+    # the data points right of the plot area, which has only the animation and the "+" after it
+    assert gui.dockWidgetArea(gui.dataPointDock) == right
     assert gui.plotArea.dockWidgetArea(gui.animationDock) == left
-    assert gui.plotArea.dockWidgetArea(gui.dataPointDock) == right
+    assert {d.objectName() for d in gui.plotArea.findChildren(QDockWidget) if not d.isHidden()} == {'Animation', '+'}
 
 
 def test_standard_dock_sizes(gui, qtbot):
@@ -1522,8 +1661,7 @@ def test_standard_dock_sizes(gui, qtbot):
     gui.show()
     qtbot.waitUntil(lambda: abs(gui.experimentDock.width() - 1600 * 2 // 9) < 20)
     assert gui.logDock.height() < 1000 // 10
-    # the data points three sixteenths of the plot area, sized after the plot area got its width
-    qtbot.waitUntil(lambda: abs(gui.dataPointDock.width() - gui.plotArea.width() * 3 // 16) < 20)
+    qtbot.waitUntil(lambda: abs(gui.dataPointDock.width() - 1600 // 6) < 20)
 
 
 def test_dock_state_is_saved_as_default(gui, qtbot):
@@ -1572,37 +1710,165 @@ def test_saved_view_places_new_plots(gui):
     assert gui.plotArea.tabifiedDockWidgets(pm.plotDocks[name]) == [pm.plotDocks[other]]
 
 
-def test_add_tab_next_to_the_data_dock(gui, qtbot):
-    from PyQt6.QtWidgets import QInputDialog, QTabBar
+@pytest.fixture
+def visuGui(qtbot, cleanRegistry, tmp_path):
+    """ with the visualizer selected in the experiment, like the generic example """
+    pw.registerConnection(DummyConnection)
+    pw.registerExperimentModule(Dummy)
+    pw.registerVisualizer(DummyVisualizer)
+    (tmp_path / "default.sreg").write_text("- Name: First\n  Dummy:\n  Visu:\n    DummyVisualizer:\n")
+    form = pw.MainGui()
+    qtbot.addWidget(form)
+    assert isinstance(form.visualizer, DummyVisualizer)
+    form.resize(1600, 1000)
+    form.show()
+    qtbot.waitExposed(form)
+    return form
+
+
+def test_add_tab_stays_last_with_a_visualizer(visuGui, qtbot):
+    gui = visuGui
+    qtbot.waitUntil(lambda: plotTabs(gui).get(('Animation', '+'), (None, None))[1] == 'Animation')
+    for count in range(1, 4):
+        (bar, _), = plotTabs(gui).values()
+        qtbot.mouseClick(bar, Qt.MouseButton.LeftButton, pos=bar.tabRect(bar.count() - 1).center())
+        expected = ('Animation',) + tuple(f'plot_{i:03d}' for i in range(count)) + ('+',)
+        qtbot.waitUntil(lambda expected=expected: plotTabs(gui).get(expected, (None, None))[1] == expected[-2])
+
+
+def test_add_tab_adds_to_its_own_group(visuGui, qtbot):
+    gui = visuGui
+    pm = gui.plotManager
+    pm.addPlot()
+    area = gui.plotArea
+    area.removeDockWidget(pm.plotDocks['plot_000'])
+    area.splitDockWidget(gui.animationDock, pm.plotDocks['plot_000'], Qt.Orientation.Horizontal)
+    pm.plotDocks['plot_000'].show()
+    qtbot.waitUntil(lambda: set(plotTabs(gui)) == {('Animation', '+'), ('plot_000', '+')})
+    assert pm.currentPlot == 'plot_000'
+    # the "+" of the animation's group, not the group of the current plot
+    bar, _ = plotTabs(gui)[('Animation', '+')]
+    qtbot.mouseClick(bar, Qt.MouseButton.LeftButton, pos=bar.tabRect(bar.count() - 1).center())
+    qtbot.waitUntil(lambda: set(plotTabs(gui)) == {('Animation', 'plot_001', '+'), ('plot_000', '+')})
+
+
+def drag(widget, start, globalTarget, dock):
+    """
+    drags with the left button held from the given point of the widget, like a user
+    :return: `True` if the given dock floated during the drag
+    """
+    from PyQt6.QtGui import QMouseEvent
+
+    def send(typ, receiver, globalPos, button, buttons):
+        QApplication.sendEvent(receiver, QMouseEvent(typ, QPointF(receiver.mapFromGlobal(globalPos)),
+                                                     QPointF(globalPos), button, buttons, Qt.KeyboardModifier.NoModifier))
+
+    left, none = Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton
+    start = widget.mapToGlobal(start)
+    send(QEvent.Type.MouseButtonPress, widget, start, left, left)
+    floated = False
+    for k in range(1, 31):
+        send(QEvent.Type.MouseMove, QWidget.mouseGrabber() or widget, start + (globalTarget - start) * k / 30, none,
+             left)
+        QCoreApplication.processEvents()
+        floated = floated or dock.isFloating()
+    send(QEvent.Type.MouseButtonRelease, QWidget.mouseGrabber() or widget, globalTarget, left, none)
+    QCoreApplication.processEvents()
+    return floated
+
+
+def dragTitle(dock, globalTarget):
+    """ drags the dock by its title bar """
+    return drag(dock, QPoint(40, 8), globalTarget, dock)
+
+
+def dragTab(gui, title, globalTarget):
+    """ drags the tab with the given title """
+    (bar, _), = [value for key, value in plotTabs(gui).items() if title in key]
+    index = [bar.tabText(i) for i in range(bar.count())].index(title)
+    return drag(bar, bar.tabRect(index).center(), globalTarget, gui.plotManager.plotDocks[title])
+
+
+def test_tab_dragged_past_the_add_tab(visuGui, qtbot):
+    gui = visuGui
+    pm = gui.plotManager
+    pm.addPlot()
+    pm.addPlot()
+    qtbot.waitUntil(lambda: ('Animation', 'plot_000', 'plot_001', '+') in plotTabs(gui))
+    (bar, _), = plotTabs(gui).values()
+    # the tabs are reordered while the tab is held, the "+" is placed after the release, this used to crash
+    assert not dragTab(gui, 'plot_000', bar.mapToGlobal(QPoint(bar.tabRect(bar.count() - 1).right() + 200, 5)))
+    qtbot.waitUntil(lambda: set(plotTabs(gui)) == {('Animation', 'plot_001', 'plot_000', '+')})
+    assert pm._pressedBar is None
+
+
+def test_tab_dragged_out_splits_the_plot_area(visuGui, qtbot):
+    gui = visuGui
+    pm = gui.plotManager
+    area = gui.plotArea
+    pm.addPlot()
+    pm.addPlot()
+    qtbot.waitUntil(lambda: ('Animation', 'plot_000', 'plot_001', '+') in plotTabs(gui))
+    # the plot floats while it is dragged, only that tab, and is dropped beside the others with a "+" of its own
+    dock = pm.plotDocks['plot_000']
+    assert dragTab(gui, 'plot_000', area.mapToGlobal(QPoint(area.width() - 30, area.height() // 2)))
+    qtbot.waitUntil(lambda: set(plotTabs(gui)) == {('Animation', 'plot_001', '+'), ('plot_000', '+')})
+    assert not dock.isFloating() and dock.x() > gui.animationDock.x()
+    assert not any(tab.isFloating() for tab in pm.addTabDocks)
+
+
+def test_dragged_plot_stays_in_the_plot_area(visuGui, qtbot):
+    gui = visuGui
+    pm = gui.plotManager
+    pm.addPlot()
+    pm.addPlot()
+    qtbot.waitUntil(lambda: ('Animation', 'plot_000', 'plot_001', '+') in plotTabs(gui))
+    windows = set(QApplication.topLevelWidgets())
+    # the docks have no title bar, it would drag the whole tab group into a window of its own
+    for dock in [gui.animationDock] + list(pm.plotDocks.values()) + pm.addTabDocks:
+        bar = dock.titleBarWidget()
+        assert bar is not None and type(bar) is QWidget and bar.sizeHint().height() <= 0
+    area = gui.plotArea
+    assert not dragTitle(pm.plotDocks['plot_001'], area.mapToGlobal(QPoint(area.width() - 20, area.height() // 2)))
+
+    # a tab dropped outside of the plot area floats, it goes back at once
+    dock = pm.plotDocks['plot_000']
+    assert dragTab(gui, 'plot_000', gui.experimentList.mapToGlobal(QPoint(30, 30)))
+    qtbot.waitUntil(lambda: not dock.isFloating() and area.dockWidgetArea(dock) != Qt.DockWidgetArea.NoDockWidgetArea)
+    qtbot.waitUntil(lambda: [tabs[-1] for tabs in plotTabs(gui)] == ['+'] and 'plot_000' in next(iter(plotTabs(gui))))
+    assert not any(tab.isFloating() for tab in pm.addTabDocks)
+    assert {w for w in QApplication.topLevelWidgets() if w.isVisible()} <= windows
+
+
+def test_add_tab_after_the_last_tab(gui, qtbot):
     pm = gui.plotManager
     gui.resize(1600, 1000)
     gui.show()
+    qtbot.waitUntil(lambda: plotTabs(gui).get(('Animation', '+'), (None, None))[1] == 'Animation')
+    for expected in (('Animation', 'plot_000', '+'), ('Animation', 'plot_000', 'plot_001', '+')):
+        (bar, _), = plotTabs(gui).values()
+        qtbot.mouseClick(bar, Qt.MouseButton.LeftButton, pos=bar.tabRect(bar.count() - 1).center())
+        # the new plot is shown and the current one, the "+" stays the last tab
+        qtbot.waitUntil(lambda expected=expected: plotTabs(gui).get(expected, (None, None))[1] == expected[-2])
+        assert pm.currentPlot == expected[-2]
 
-    def tabs():
-        # Qt keeps tab bars of dissolved tab groups outside of the window
-        return {tuple(bar.tabText(i) for i in range(bar.count())): (bar, bar.tabText(bar.currentIndex()))
-                for bar in gui.plotArea.findChildren(QTabBar) if bar.isVisible() and bar.x() >= 0 and bar.count()}
+    # a plot moved beside the others has its own "+"
+    plot = pm.plotDocks['plot_001']
+    gui.plotArea.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, plot)
+    qtbot.waitUntil(lambda: set(plotTabs(gui)) == {('Animation', 'plot_000', '+'), ('plot_001', '+')})
+    # a tab dropped after the "+" moves it to the end again, the dissolved group needs no "+" anymore
+    plus = next(tab for tab in gui.plotArea.tabifiedDockWidgets(gui.animationDock) if tab in pm.addTabDocks)
+    # Qt 6.12 keeps a dock tabbed that is in the layout already
+    gui.plotArea.removeDockWidget(plot)
+    gui.plotArea.tabifyDockWidget(plus, plot)
+    plot.show()
+    qtbot.waitUntil(lambda: set(plotTabs(gui)) == {('Animation', 'plot_000', 'plot_001', '+')})
+    assert sum(map(pm._inLayout, pm.addTabDocks)) == 1
 
-    qtbot.waitUntil(lambda: ('Data', '+') in tabs())
-    for expected in (('Animation', 'plot_000'), ('Animation', 'plot_000', 'plot_001')):
-        bar, shown = tabs()[('Data', '+')]
-        qtbot.mouseClick(bar, Qt.MouseButton.LeftButton, pos=bar.tabRect(1).center())
-        # the plot is added next to the current one, the data dock stays shown
-        qtbot.waitUntil(lambda expected=expected: tabs().get(expected, (None, None))[1] == expected[-1])
-        assert tabs()[('Data', '+')][1] == 'Data' and pm.currentPlot == expected[-1]
-
-    # the "+" tab follows the data dock
-    gui.plotArea.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, gui.dataPointDock)
-    qtbot.waitUntil(lambda: gui.plotArea.dockWidgetArea(pm.addTabDock) == Qt.DockWidgetArea.BottomDockWidgetArea)
-    assert gui.plotArea.tabifiedDockWidgets(pm.addTabDock) == [gui.dataPointDock]
     # the standard view shows the plots as tabs next to the animation
+    gui.plotArea.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, plot)
     gui.resetDockState()
-    qtbot.waitUntil(lambda: ('Animation', 'plot_000', 'plot_001') in tabs() and ('Data', '+') in tabs())
-
-    # the title of the tab cannot be taken by a plot
-    with mock.patch.object(QInputDialog, 'getText', return_value=("+", True)):
-        pm.renamePlot('plot_000')
-    assert pm.plotDocks['plot_000'].windowTitle() == 'plot_000'
+    qtbot.waitUntil(lambda: set(plotTabs(gui)) == {('Animation', 'plot_000', 'plot_001', '+')})
 
 
 def test_hidden_plots_and_visualizer_are_skipped(gui, qtbot):
@@ -1691,7 +1957,8 @@ def test_many_plot_tabs_scroll(gui, qtbot):
         gui.plotManager.addPlot()
     QCoreApplication.processEvents()
     bar = max((b for b in gui.plotArea.findChildren(QTabBar) if b.isVisible()), key=QTabBar.count)
-    assert bar.count() == 31
+    # the animation, the plots and the "+"
+    assert bar.count() == 32
     # the tabs keep a readable width instead of shrinking to "pl...", the bar scrolls
     assert bar.usesScrollButtons()
     assert bar.tabRect(1).width() >= bar.fontMetrics().horizontalAdvance("plot_000")

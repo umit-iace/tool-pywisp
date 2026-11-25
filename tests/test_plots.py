@@ -257,11 +257,15 @@ def test_grid_lines_at_the_axis_ticks(makeChart):
     chart.grab()
 
 
-def test_no_axis_grid_in_menu(makeChart):
+def test_no_plot_options_and_mouse_mode_in_menu(makeChart):
+    from types import SimpleNamespace
     chart = makeChart()
-    menu = chart.getPlotItem().ctrlMenu
+    vb = chart.getPlotItem().vb
+    # the menu as it is shown, with the menus pyqtgraph adds from the plot item and the scene
+    menu = chart.scene().addParentContextMenus(vb, vb.getMenu(None), SimpleNamespace(acceptedItem=vb))
     names = [act.text() for act in menu.actions()]
-    assert 'Grid' not in names and 'Downsample' in names
+    assert 'Plot Options' not in names and 'Mouse Mode' not in names
+    assert 'View All' in names and 'Moving Window' in names
 
 
 def test_coords(makeChart, qtbot):
@@ -274,7 +278,7 @@ def test_coords(makeChart, qtbot):
     assert blocker.args == [None]
 
 
-def test_separate_axes(makeChart, qtbot):
+def test_own_axes(makeChart, qtbot):
     chart = makeChart()
     chart.resize(600, 400)
     chart.show()
@@ -283,9 +287,9 @@ def test_separate_axes(makeChart, qtbot):
     for i, name in enumerate('ab'):
         chart.addCurve(name, DataPointBuffer([0.0, 1.0, 2.0], [0.0, 10.0 ** i, 0.0]))
 
-    chart.setSeparateAxes(True)
-    assert chart.actSeparateAxes.isChecked()
-    # the first curve keeps the main axis, the second gets its own view box and axis in its color
+    chart.setOwnAxis('b', True)
+    assert chart.hasOwnAxis('b') and not chart.hasOwnAxis('a')
+    # the second curve gets its own view box and axis in its color, the main axis the color of the other one
     assert list(chart.axisViews) == ['b']
     viewBox, axis = chart.axisViews['b']
     assert chart.plotCurves['b'].getViewBox() is viewBox
@@ -314,20 +318,26 @@ def test_separate_axes(makeChart, qtbot):
     chart.setCurveColor('b', '#123456')
     assert axis.pen().color().name() == '#123456'
 
-    # added curves get an axis, removed ones lose it
+    # added curves share the main axis, which goes neutral with two curves
     chart.addCurve('c', DataPointBuffer([0.0], [1.0]))
+    assert list(chart.axisViews) == ['b']
+    assert plotItem.getAxis('left').labelText == ''
+    chart.setOwnAxis('c', True)
     assert list(chart.axisViews) == ['b', 'c']
+    assert chart.curveAxis('a').pen().color() == chart.curveColor('a')
+    # a removed curve loses its axis, it gets it back when shown again
     chart.removeCurve('b')
     assert list(chart.axisViews) == ['c']
     assert viewBox.scene() is None and axis.scene() is None
-    # the first curve removed, the next one moves to the main axis
-    chart.removeCurve('a')
-    assert chart.axisViews == {}
-    assert chart.plotCurves['c'].getViewBox() is plotItem.vb
-    chart.addCurve('d', DataPointBuffer([0.0], [1.0]))
+    chart.addCurve('b', DataPointBuffer([0.0], [1.0]))
+    assert list(chart.axisViews) == ['c', 'b']
+    # all curves may have an own axis
+    chart.setOwnAxis('a', True)
+    assert list(chart.axisViews) == ['c', 'b', 'a']
 
-    # off: all curves share the main axis again
-    chart.setSeparateAxes(False)
+    # off: the curves share the main axis again
+    for name in 'abc':
+        chart.setOwnAxis(name, False)
     assert chart.axisViews == {}
     assert all(c.getViewBox() is plotItem.vb for c in chart.plotCurves.values())
     assert set(plotItem.listDataItems()) == set(chart.plotCurves.values())
@@ -336,6 +346,31 @@ def test_separate_axes(makeChart, qtbot):
 
 def test_separate_axes_from_config(makeChart):
     chart = makeChart(SeparateYAxes=True)
-    for name in 'ab':
+    for name in 'abc':
         chart.addCurve(name, DataPointBuffer([0.0], [0.0]))
-    assert list(chart.axisViews) == ['b']
+    # all curves but the first one get an own axis, the plot menu has no global switch any more
+    assert list(chart.axisViews) == ['b', 'c']
+    assert not any('Y Axes' in getattr(a, 'text', lambda: '')() for a in chart.scene().contextMenu)
+    chart.setOwnAxis('b', False)
+    assert list(chart.axisViews) == ['c']
+
+
+@pytest.mark.parametrize("own", ['b', 'ab'])
+def test_moving_window_follows_curves_with_own_axis(makeChart, qtbot, own):
+    """ the main view box has to take its time range from the curves with an own axis too """
+    chart = makeChart(MovingWindowSize=10)
+    chart.resize(600, 400)
+    chart.show()
+    qtbot.waitExposed(chart)
+    viewBox = chart.getPlotItem().vb
+    t = np.arange(0, 5, 0.1)
+    for name in 'ab':
+        chart.addCurve(name, DataPointBuffer(list(t), list(np.sin(t))))
+    for name in own:
+        chart.setOwnAxis(name, True)
+    for end in (20, 30):
+        t = np.arange(0, end, 0.1)
+        chart.updateCurves({name: DataPointBuffer(list(t), list(np.sin(t))) for name in 'ab'})
+        qtbot.wait(20)
+        lo, hi = viewBox.viewRange()[0]
+        assert lo == pytest.approx(end - 10.1, abs=1) and hi == pytest.approx(end, abs=1)

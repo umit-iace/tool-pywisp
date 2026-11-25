@@ -3,6 +3,7 @@
 Color themes of the gui: the native look of the system and light and dark palettes,
 the dark one follows pymoskito.
 """
+from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPalette, QPixmap
 from PyQt6.QtWidgets import QApplication
 
@@ -62,6 +63,20 @@ def applyTheme(name):
     app.setPalette(palette)
     # native styles, e.g. the one of windows, ignore the palette
     app.setStyle(style)
+    # Qt passes no palette change on to widgets under the style sheet style (WA_StyleSheet) and Qt turns widgets
+    # without a style sheet of their own into such ones, e.g. the plot area after the first switch, they and all
+    # widgets below (data dock, plot docks) would keep the old palette, so they resolve it again, parents first
+    for widget in sorted(app.allWidgets(), key=_depth):
+        if widget.testAttribute(Qt.WidgetAttribute.WA_StyleSheet) \
+                and not widget.testAttribute(Qt.WidgetAttribute.WA_SetPalette):
+            widget.setPalette(QPalette())
+
+
+def _depth(widget):
+    depth = 0
+    while widget := widget.parentWidget():
+        depth += 1
+    return depth
 
 
 def isDark(name):

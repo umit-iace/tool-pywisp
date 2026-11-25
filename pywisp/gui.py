@@ -47,9 +47,12 @@ from .visualization import MplVisualizer, VtkVisualizer
 from .gamepad import getAllGamepads, openGamepad
 from .settings import Settings
 from .themes import THEMES, applyTheme, isDark, themedIcon
-from .widgets.plotmanager import PlotManager
+from .widgets.plotmanager import PlotManager, isShown
 
 __all__ = ["MainGui"]
+
+#: version of the saved views, views of older versions (e.g. with the data points in the plot area) are not restored
+VIEW_VERSION = 1
 
 
 class _CenteredToolButton(QToolButton):
@@ -183,12 +186,17 @@ class MainGui(QMainWindow):
         )
 
         # the docks can be rearranged at runtime, the plots and the animation in the plot area in the center,
-        # the other docks around it
+        # the other docks around it. The animation only exists if a visualizer is registered
+        self.hasVisualizer = bool(getRegisteredVisualizers())
         self.plotArea = QMainWindow()
+        # no menu to show and hide docks, the tabs have their own
+        self.plotArea.setContextMenuPolicy(Qt.ContextMenuPolicy.PreventContextMenu)
         for window in (self, self.plotArea):
             window.setDockOptions(QMainWindow.DockOption.AllowTabbedDocks | QMainWindow.DockOption.AllowNestedDocks
                                   | QMainWindow.DockOption.AnimatedDocks)
             window.setTabPosition(Qt.DockWidgetArea.AllDockWidgetAreas, QTabWidget.TabPosition.North)
+        # a tab dragged out of its bar moves its plot beside the others (its title bar moves the whole group)
+        self.plotArea.setDockOptions(self.plotArea.dockOptions() | QMainWindow.DockOption.GroupedDragging)
         self.setCentralWidget(self.plotArea)
         # the log spans the whole width
         self.setCorner(Qt.Corner.BottomLeftCorner, Qt.DockWidgetArea.BottomDockWidgetArea)
@@ -199,8 +207,13 @@ class MainGui(QMainWindow):
         self.propertyDock = self._createDock("Parameters", self)
         self.remoteDock = self._createDock("Remote", self)
         self.logDock = self._createDock("Log", self)
-        self.animationDock = self._createDock("Animation", self.plotArea)
-        self.dataPointDock = self._createDock("Data", self.plotArea)
+        self.dataPointDock = self._createDock("Data", self)
+        # never added to the window without a visualizer
+        self.animationDock = self._createDock("Animation", self.plotArea if self.hasVisualizer else self)
+        # it stays in the plot area
+        self.animationDock.setFeatures(QDockWidget.DockWidgetFeature.DockWidgetMovable)
+        # dragged by its tab, see PlotManager.addPlot
+        self.animationDock.setTitleBarWidget(QWidget())
 
         self.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, self.experimentDock)
         # split before tabbing, a dock split from a tabbed one would become a tab as well
@@ -208,9 +221,12 @@ class MainGui(QMainWindow):
         self.splitDockWidget(self.propertyDock, self.remoteDock, Qt.Orientation.Vertical)
         self.tabifyDockWidget(self.experimentDock, self.lastMeasDock)
         self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, self.logDock)
+        self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.dataPointDock)
         self.experimentDock.raise_()
-        self.plotArea.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, self.animationDock)
-        self.plotArea.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.dataPointDock)
+        if self.hasVisualizer:
+            self.plotArea.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, self.animationDock)
+        else:
+            self.animationDock.hide()
 
         # property dock
         self.targetView = ExperimentView(self)
@@ -282,7 +298,7 @@ class MainGui(QMainWindow):
         self.logDock.setWidget(self.logBox)
 
         # plot area
-        self.plotManager = PlotManager(self.plotArea, self.animationDock, self.dataPointDock, self._settings,
+        self.plotManager = PlotManager(self.plotArea, self.animationDock if self.hasVisualizer else None, self._settings,
                                        currentMeasurement=self._currentMeasurement,
                                        dataPointNames=lambda: self.exp.getDataPoints(),
                                        plotConfig=lambda: self.config)
@@ -410,8 +426,9 @@ class MainGui(QMainWindow):
         vSpacer = QWidget()
         vSpacer.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.toolbarExp.addWidget(vSpacer)
-        self.toolbarExp.addWidget(self.visComboBox)
-        self.toolbarExp.addSeparator()
+        if self.hasVisualizer:
+            self.toolbarExp.addWidget(self.visComboBox)
+            self.toolbarExp.addSeparator()
         self.toolbarExp.addAction(self.actToggleTheme)
 
         # the icons are drawn in the text color of the theme or in the given (light, dark) color
@@ -987,7 +1004,7 @@ class MainGui(QMainWindow):
 
     def _updateVisualizer(self):
         # a hidden animation costs as much as a shown one, skip it unless every frame is saved
-        hidden = self.animationDock.visibleRegion().isEmpty() or self.isMinimized()
+        hidden = not isShown(self.animationDock)
         buffers = self.session.currentBuffers
         running = buffers is not None  # also called on showing, without an experiment
         if self.visualizer and running and (not hidden or self.actSaveAnimation.isChecked()):
@@ -1021,16 +1038,14 @@ class MainGui(QMainWindow):
         twelfth of the height, the data points three sixteenths of the plot area
         """
         width, height = self.width(), self.height()
-        self.resizeDocks([self.experimentDock], [width * 2 // 9], Qt.Orientation.Horizontal)
+        self.resizeDocks([self.experimentDock, self.dataPointDock], [width * 2 // 9, width // 6],
+                         Qt.Orientation.Horizontal)
         self.resizeDocks([self.experimentDock, self.propertyDock, self.remoteDock, self.logDock],
                          [height // 3] * 3 + [height // 12], Qt.Orientation.Vertical)
-        # the plot area gets its new width only with the next layout pass, a method is not called once deleted
-        QTimer.singleShot(0, self._applyPlotAreaSizes)
 
-    def _applyPlotAreaSizes(self):
-        width = self.plotArea.width()
-        self.plotArea.resizeDocks([self.animationDock, self.dataPointDock], [width * 13 // 16, width * 3 // 16],
-                                  Qt.Orientation.Horizontal)
+    def createPopupMenu(self):
+        # no menu to show and hide the docks, they cannot be closed
+        return None
 
     def _restoreStandardView(self):
         self.restoreState(self.standardDockState[0])
@@ -1049,23 +1064,24 @@ class MainGui(QMainWindow):
         plotState = self._settings.value("view/plot_state")
         if mainState is None or plotState is None:
             self._restoreStandardView()
-        elif not (self.restoreState(mainState) and self.plotArea.restoreState(plotState)):
+        elif not (self.restoreState(mainState, VIEW_VERSION)
+                  and self.plotArea.restoreState(plotState, VIEW_VERSION)):
             self._logger.warning("The saved view could not be restored, the standard view is used")
             self._restoreStandardView()
-        # views of older versions do not have the "+" tab next to the data dock
-        self.plotManager.placeAddTab()
+        self.plotManager.placeAddTabs()
 
     def saveDockState(self):
         """ saves the arrangement of the docks as the default view of the user """
-        self._settings.setValue("view/main_state", self.saveState())
-        self._settings.setValue("view/plot_state", self.plotArea.saveState())
+        self._settings.setValue("view/main_state", self.saveState(VIEW_VERSION))
+        self._settings.setValue("view/plot_state", self.plotArea.saveState(VIEW_VERSION))
 
     def resetDockState(self):
         """ removes the default view of the user and restores the standard one """
         self._settings.remove("view/main_state")
         self._settings.remove("view/plot_state")
         self._restoreStandardView()
-        self.plotManager.placeAddTab()
+        self.plotManager.placeAddTabs()
+
     def _stretchable(cls, state):
         """
         Scales the splitter sizes of a dock area state to at most 255. pyqtgraph also uses the sizes as stretch

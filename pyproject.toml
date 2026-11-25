@@ -25,9 +25,9 @@ classifiers = [
 ]
 dependencies = [
     'numpy>1.24.4',
-    'PyQt6',
+    'PyQt6>=6.12',
     'matplotlib',
-    'pyqtgraph',
+    'pyqtgraph>=0.14',
     'pyserial',
     'PyYAML',
     'python-dateutil',

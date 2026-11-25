@@ -91,17 +91,37 @@ class PlotChart(PlotWidget):
         }
         self.cache = {}
 
-        # separate y axes: the first curve keeps the main axis, the others get a view box and an axis to the right
+        # curves with an own view box and y axis to the right, the others share the main axis, kept for a curve
+        # that is removed, it gets its axis back when shown again
+        self.ownAxes = set()
+        # compatibility: every curve but the first one gets an own axis when it is added
         self.separateAxes = config.get("SeparateYAxes", False)
         self.axisViews = {}
         self.getPlotItem().vb.sigResized.connect(self._syncAxisViews)
+        # the time range of the main view box follows the curves with an own axis too, from their complete data:
+        # the clipped data of these curves would hold the range where it is
+        mainBounds = self.getPlotItem().vb.childrenBounds
 
-        # the axis grid of pyqtgraph is too expensive, the cheap gridLines replace it, so its menu has to go
+        def childrenBounds(*args, **kwargs):
+            bounds = mainBounds(*args, **kwargs)
+            xs = [] if bounds[0] is None else [bounds[0]]
+            for name in self.axisViews:
+                x = self.plotCurves[name].getOriginalDataset()[0]
+                if x is not None and len(x):
+                    xs.append((x[0], x[-1]))
+            if xs:
+                bounds[0] = [min(r[0] for r in xs), max(r[1] for r in xs)]
+            return bounds
+
+        self.getPlotItem().vb.childrenBounds = childrenBounds
+
+        # no "Plot Options" and "Mouse Mode" in the context menu, the view box menu itself stays
         plotItem = self.getPlotItem()
-        for act in plotItem.ctrlMenu.actions():
-            if act.menu() and any(getattr(a, 'defaultWidget', lambda: None)() is plotItem.ctrl.gridGroup
-                                  for a in act.menu().actions()):
-                plotItem.ctrlMenu.removeAction(act)
+        plotItem.setMenuEnabled(False, enableViewBoxMenu=True)
+        vbMenu = plotItem.vb.menu
+        for act in vbMenu.actions():
+            if act.menu() and vbMenu.mouseModes[0] in act.menu().actions():
+                vbMenu.removeAction(act)
 
         def coordWrapper(pos):
             coords = plotItem.vb.mapSceneToView(pos)
@@ -131,17 +151,12 @@ class PlotChart(PlotWidget):
             qActionMovingWindowSize.data.setText(str(self.movingWindowWidth)),
             qActionMovingWindowEnable.setChecked(self.movingWindowEnable)))
 
-        self.actSeparateAxes = QAction("Separate Y Axes", self, checkable=True)
-        self.actSeparateAxes.setChecked(self.separateAxes)
-        self.actSeparateAxes.triggered.connect(self.setSeparateAxes)
-
         self.scene().contextMenu = [qActionSep1,
                                       QAction("Auto Range All", self),
                                       qActionSep2,
                                       QAction("Save Image", self),
                                       qActionSep3,
                                       qMenuMovingWindow,
-                                      self.actSeparateAxes,
                                       ]
 
         self.scene().contextMenu[1].triggered.connect(self.setAutoRange)
@@ -158,13 +173,15 @@ class PlotChart(PlotWidget):
             dataPoint(DataPointBuffer): Data point which contains the data be added
         """
         color = self.curveColors.get(name) or self.settings.color(len(self.plotCurves))
+        if self.separateAxes and self.plotCurves:
+            self.ownAxes.add(name)
         self.buffers[name] = data
         # add the actual curve
         self.plotCurves[name] = self.plot(name=name,
                                           pen=mkPen(color),
                                           skipFiniteCheck=True
                                           )
-        if self.separateAxes:
+        if self.ownAxes:
             self._layoutAxes()
             self._applyColor(name)
         self.updateCurves({name:data})
@@ -183,10 +200,15 @@ class PlotChart(PlotWidget):
         for curveName in self.plotCurves:
             self._applyColor(curveName)
 
-    def setSeparateAxes(self, enable):
-        """ shows each curve on its own y axis, or all curves on the main axis """
-        self.separateAxes = enable
-        self.actSeparateAxes.setChecked(enable)
+    def hasOwnAxis(self, name):
+        return name in self.ownAxes
+
+    def setOwnAxis(self, name, enable):
+        """ shows the curve with the given name on its own y axis, or on the main axis """
+        if enable:
+            self.ownAxes.add(name)
+        else:
+            self.ownAxes.discard(name)
         self._layoutAxes()
         for name in self.plotCurves:
             self._applyColor(name)
@@ -201,11 +223,11 @@ class PlotChart(PlotWidget):
 
     def _layoutAxes(self):
         """
-        Moves the curves to their view boxes, the first curve stays on the main axis.
-        Only called when curves or the mode change, the view boxes of the remaining curves are kept.
+        Moves the curves with an own axis to their view boxes and the others to the main view box.
+        Only called when curves or their axes change, the view boxes of the remaining curves are kept.
         """
         plotItem = self.getPlotItem()
-        names = list(self.plotCurves)[1:] if self.separateAxes else []
+        names = [name for name in self.plotCurves if name in self.ownAxes]
         for name in [name for name in self.axisViews if name not in names]:
             viewBox, axis = self.axisViews.pop(name)
             plotItem.layout.removeItem(axis)
@@ -230,17 +252,34 @@ class PlotChart(PlotWidget):
                 viewBox.addItem(curve)
                 self.scene().addItem(viewBox)
                 viewBox.setGeometry(plotItem.vb.sceneBoundingRect())
+                # linking pushes the range of the new view box to the main one, which turns the auto range of the
+                # main one off (pyqtgraph 0.14), the moving window would stand still, a range of the user is kept
+                autoX = plotItem.vb.state['autoRange'][ViewBox.XAxis]
                 viewBox.setXLink(plotItem.vb)
+                plotItem.vb.enableAutoRange(ViewBox.XAxis, autoX)
                 axis = AxisItem('right')
                 axis.linkToView(viewBox)
                 self.axisViews[name] = (viewBox, axis)
             # the columns behind the right axis of the plot item, in the order of the curves
             plotItem.layout.addItem(self.axisViews[name][1], 2, col)
-        if not self.separateAxes or not self.plotCurves:
-            left = plotItem.getAxis('left')
+        self._colorMainAxis()
+
+    def _colorMainAxis(self):
+        """ besides own axes, the main axis takes the color of its curve, if it shows only one """
+        left = self.getPlotItem().getAxis('left')
+        main = [name for name in self.plotCurves if name not in self.axisViews]
+        if self.axisViews and len(main) == 1:
+            self._colorAxis(left, main[0])
+        else:
             left.setPen()
             left.setTextPen()
             left.setLabel()
+
+    def _colorAxis(self, axis, name):
+        pen = mkPen(self.curveColor(name))
+        axis.setPen(pen)
+        axis.setTextPen(pen)
+        axis.setLabel(name, color=pen.color().name())
 
     def _syncAxisViews(self):
         """ the view boxes of the separate axes cover the main view box """
@@ -249,14 +288,11 @@ class PlotChart(PlotWidget):
             viewBox.setGeometry(rect)
 
     def _applyColor(self, name):
-        """ the curve and its own axis get the color of the curve """
-        pen = mkPen(self.curveColor(name))
-        self.plotCurves[name].setPen(pen)
-        if self.separateAxes:
-            axis = self.curveAxis(name)
-            axis.setPen(pen)
-            axis.setTextPen(pen)
-            axis.setLabel(name, color=pen.color().name())
+        """ the curve and its axis get the color of the curve """
+        self.plotCurves[name].setPen(mkPen(self.curveColor(name)))
+        if name in self.axisViews:
+            self._colorAxis(self.axisViews[name][1], name)
+        self._colorMainAxis()
 
     def curveColor(self, name):
         """ the color of the curve with the given name """
@@ -331,6 +367,9 @@ class PlotChart(PlotWidget):
             else:
                 x, y = self._cachedSample(name, datax, datay)
             self.plotCurves[name].setData(x, y)
+        if self.axisViews:
+            # the curves of the own view boxes do not notify the main one, the moving window would stand still
+            self.getPlotItem().vb.updateAutoRange()
 
 
     def saveImage(self, fileName=None):

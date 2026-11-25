@@ -4,10 +4,10 @@ The plots of the plot area and the data point tree that fills them, and the expo
 """
 import logging
 
-from PyQt6.QtCore import QEvent, Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import QEvent, Qt, QTimer, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QActionGroup, QColor, QIcon, QPixmap
-from PyQt6.QtWidgets import QCheckBox, QColorDialog, QDockWidget, QHBoxLayout, QInputDialog, QMenu, QSpinBox, \
-    QTabBar, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QCheckBox, QColorDialog, QDockWidget, QHBoxLayout, QLineEdit, QMenu, QPushButton, \
+    QSpinBox, QTabBar, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
 
 from ..buffer import DataPointBuffer, ElementBuffer
 from ..export import Exporter
@@ -28,7 +28,7 @@ TREE_STYLE_SHEET = """
     QTreeView::item:hover:selected { }
 """
 
-#: title of the tab that adds a plot
+#: title of the tab after the last tab of each tab group of the plot area that adds a plot
 ADD_TAB = "+"
 #: smallest width of a plot tab, more tabs than fit are scrolled
 TAB_MIN_WIDTH = "6em"
@@ -58,12 +58,10 @@ class PlotManager(QWidget):
     #: an export has ended, `True` if successful
     exportDone = pyqtSignal(bool)
 
-    def __init__(self, plotArea, anchorDock, dataDock, settings, currentMeasurement, dataPointNames, plotConfig,
-                 parent=None):
+    def __init__(self, plotArea, anchorDock, settings, currentMeasurement, dataPointNames, plotConfig, parent=None):
         """
-        :param plotArea: main window the plot docks are added to
-        :param anchorDock: dock of the plot area the first plot is tabbed with
-        :param dataDock: dock of the plot area that shows this widget, the "+" tab is kept next to it
+        :param plotArea: main window the plot docks are added to, it holds only them and the anchor dock
+        :param anchorDock: dock of the plot area the first plot is tabbed with (the animation) or `None`
         :param settings: :class:`pywisp.settings.Settings` with the plot colors
         :param currentMeasurement: function returning the measurement shown in the gui or `None`
         :param dataPointNames: function returning the names of the data points of the experiment
@@ -73,7 +71,6 @@ class PlotManager(QWidget):
         self._logger = logging.getLogger(self.__class__.__name__)
         self.plotArea = plotArea
         self.anchorDock = anchorDock
-        self.dataDock = dataDock
         self._settings = settings
         self._currentMeasurement = currentMeasurement
         self._dataPointNames = dataPointNames
@@ -124,19 +121,18 @@ class PlotManager(QWidget):
         self.setLayout(layout)
         self._updateHeader()
 
-        # the tab bars of the plot area are created by Qt when docks are tabbed, a double click renames a plot
+        # the tab bars of the plot area are created by Qt when docks are tabbed, their mouse events are handled here
         self.plotArea.installEventFilter(self)
-
-        # a click on the "+" tab next to the data dock adds a plot, the tab itself is never shown
-        self.addTabDock = QDockWidget(ADD_TAB, self.plotArea)
-        self.addTabDock.setObjectName(ADD_TAB)
-        self.addTabDock.setFeatures(QDockWidget.DockWidgetFeature.NoDockWidgetFeatures)
-        self.addTabDock.setWidget(QWidget())
-        self.addTabDock.visibilityChanged.connect(lambda visible: visible and QTimer.singleShot(0, self._leaveAddTab))
-        # the data dock may be moved or a view restored, the tab follows it
-        self.dataDock.dockLocationChanged.connect(lambda _: QTimer.singleShot(0, self.placeAddTab))
-        self.dataDock.topLevelChanged.connect(lambda _: QTimer.singleShot(0, self.placeAddTab))
-        self.placeAddTab()
+        # like JupyterLab, a "+" tab after the last tab of each tab group adds a plot, the tab itself is never shown.
+        # Docks are the tabs, so these are docks too, placed again whenever the layout of the plot area changes
+        self.addTabDocks = []
+        self._placePending = False
+        # field that edits the title of a tab in place and the object name of its plot
+        self._titleEdit = None
+        self._titleEditPlot = None
+        # tab bar with a pressed tab, which may be dragged
+        self._pressedBar = None
+        self.placeAddTabs()
 
     def updateDataPoints(self, dataPointNames):
         """
@@ -219,7 +215,7 @@ class PlotManager(QWidget):
         self._syncTree()
 
     def _contextMenu(self, item):
-        """ menu to change the color and the interpolation of the curve of the item in the current plot """
+        """ menu to change color, interpolation and y axis of the curve of the item in the current plot """
         name = item.text(0)
         chart = self.plotCharts.get(self.currentPlot)
         shown = chart is not None and name in chart.plotCurves
@@ -236,6 +232,11 @@ class PlotManager(QWidget):
             act.setChecked(shown and chart.curveStepMode(name) == mode)
             act.triggered.connect(lambda _, mode=mode: chart.setCurveStepMode(name, mode))
             group.addAction(act)
+        actAxis = menu.addAction("Own &Y axis")
+        actAxis.setCheckable(True)
+        actAxis.setEnabled(shown)
+        actAxis.setChecked(shown and chart.hasOwnAxis(name))
+        actAxis.toggled.connect(lambda on: chart.setOwnAxis(name, on))
         return menu
 
     def _showContextMenu(self, item, globalPos):
@@ -276,10 +277,10 @@ class PlotManager(QWidget):
         self._updateHeader()
         self._syncTree()
 
-    def addPlot(self):
+    def addPlot(self, nextTo=None):
         """
-        Adds an empty plot to the plot area, at its saved place or as a tab next to the current plot,
-        and makes it the current plot
+        Adds an empty plot to the plot area, as a tab next to the given dock, otherwise at its saved place or
+        next to the current plot, and makes it the current plot
         :return: object name of the plot
         """
         index = 0
@@ -292,6 +293,11 @@ class PlotManager(QWidget):
         chart.scene().sigMouseClicked.connect(lambda _: self.setCurrentPlot(name))
         dock = PlotDock(name, self.plotArea)
         dock.setObjectName(name)
+        # not floatable, plots stay in the plot area
+        dock.setFeatures(QDockWidget.DockWidgetFeature.DockWidgetClosable
+                         | QDockWidget.DockWidgetFeature.DockWidgetMovable)
+        # dragged by its tab only, like in JupyterLab, the title bar would drag the whole tab group into a window
+        dock.setTitleBarWidget(QWidget())
         dock.setWidget(chart)
         dock.closed.connect(lambda: self._removePlot(name))
         dock.visibilityChanged.connect(lambda visible: visible and self.setCurrentPlot(name))
@@ -301,34 +307,168 @@ class PlotManager(QWidget):
         self.plotDocks[name] = dock
         chart.movingWindowChanged.connect(lambda: name == self.currentPlot and self._syncMovingWindow())
 
-        if not self.plotArea.restoreDockWidget(dock):
-            self.plotArea.tabifyDockWidget(self.plotDocks.get(self.currentPlot, self.anchorDock), dock)
+        if nextTo is not None:
+            self.plotArea.tabifyDockWidget(nextTo, dock)
+        elif not self.plotArea.restoreDockWidget(dock):
+            # next to the current plot, the animation or the "+" of the empty plot area
+            target = self.plotDocks.get(self.currentPlot) or self.anchorDock \
+                or next(filter(self._inLayout, self.addTabDocks), None)
+            if target is None:
+                self.plotArea.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, dock)
+            else:
+                self.plotArea.tabifyDockWidget(target, dock)
         dock.show()
         dock.raise_()
         self.setCurrentPlot(name)
+        self._schedulePlacing()
         return name
 
-    def placeAddTab(self):
-        """ tabs the "+" tab with the data dock, hidden while the data dock floats """
-        if self.dataDock.isFloating():
-            self.addTabDock.hide()
+    def _contentDocks(self):
+        """ the docks of the plot area besides the "+" tabs """
+        return ([self.anchorDock] if self.anchorDock else []) + list(self.plotDocks.values())
+
+    def _inLayout(self, dock):
+        return self.plotArea.dockWidgetArea(dock) != Qt.DockWidgetArea.NoDockWidgetArea
+
+    def _dockByTitle(self, title):
+        return next((dock for dock in self._contentDocks() if dock.windowTitle() == title), None)
+
+    def _plotByTitle(self, title):
+        """ object name of the plot with the given title or `None` """
+        return next((name for name, dock in self.plotDocks.items() if dock.windowTitle() == title), None)
+
+    def _newAddTab(self):
+        dock = QDockWidget(ADD_TAB, self.plotArea)
+        # the first keeps the name of older versions
+        dock.setObjectName(f"{ADD_TAB}{len(self.addTabDocks) or ''}")
+        dock.setFeatures(QDockWidget.DockWidgetFeature.NoDockWidgetFeatures)
+        dock.setTitleBarWidget(QWidget())
+        # only shown in the empty plot area
+        button = QPushButton("Add plot")
+        button.clicked.connect(lambda: self.addPlot())
+        page = QWidget()
+        QVBoxLayout(page).addWidget(button, alignment=Qt.AlignmentFlag.AlignCenter)
+        dock.setWidget(page)
+        self.addTabDocks.append(dock)
+        return dock
+
+    def _tabAfter(self, dock, tab):
+        """ moves the "+" tab after the given dock, the shown tab stays """
+        group = [dock] + self.plotArea.tabifiedDockWidgets(dock)
+        shown = group[0] if len(group) == 1 else next(
+            (self._dockByTitle(bar.tabText(bar.currentIndex())) for bar in self._tabBars(group)), None)
+        # Qt 6.12 ignores tabbing a dock that is in the layout already, e.g. to move it to the end of its group
+        self.plotArea.removeDockWidget(tab)
+        self.plotArea.tabifyDockWidget(dock, tab)
+        tab.show()
+        if shown is not None:
+            shown.raise_()
+
+    def _tabBars(self, group):
+        """ the tab bars showing the given docks, Qt keeps the bars of dissolved tab groups """
+        titles = sorted(d.windowTitle() for d in group)
+        return [bar for bar in self.plotArea.findChildren(QTabBar)
+                if sorted(bar.tabText(i) for i in range(bar.count())) == titles]
+
+    def _schedulePlacing(self):
+        if not self._placePending:
+            self._placePending = True
+            QTimer.singleShot(0, self.placeAddTabs)
+
+    def placeAddTabs(self):
+        """
+        Keeps one "+" tab at the end of each tab group of the plot area, or a single "+" dock if the area is empty.
+        Removes the close buttons Qt gives the "+" and the animation tabs.
+        """
+        self._placePending = False
+        area = self.plotArea
+        # QTabBar keeps the index of a pressed tab, which may be dragged, and a tab dragged out of its bar floats until
+        # it is dropped. Changing the layout meanwhile crashes Qt, the release places the tabs
+        if self._pressedBar is not None:
             return
-        if self.dataDock not in self.plotArea.tabifiedDockWidgets(self.addTabDock):
-            self.plotArea.tabifyDockWidget(self.dataDock, self.addTabDock)
-            self.dataDock.raise_()
-        self.addTabDock.show()
+        # plots never stay a window of their own, e.g. a tab dropped outside of the plot area goes back
+        for dock in self._contentDocks():
+            if dock.isFloating():
+                dock.setFloating(False)
+        groups, seen = [], set()
+        for dock in self._contentDocks():
+            if dock not in seen:
+                group = [dock] + area.tabifiedDockWidgets(dock)
+                seen.update(group)
+                groups.append(group)
+        free, missing = list(self.addTabDocks), []
+        for group in groups:
+            tab = next((tab for tab in group if tab in free), None)
+            if tab is None:
+                missing.append(group)
+            else:
+                free.remove(tab)
+        for group in missing:
+            self._tabAfter(group[0], free.pop(0) if free else self._newAddTab())
+        if not groups:
+            lone = free.pop(0) if free else self._newAddTab()
+            if not self._inLayout(lone):
+                area.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, lone)
+                lone.show()
+        # e.g. of the tab groups of a restored view whose plots do not exist, or a second one in a group
+        for tab in free:
+            if self._inLayout(tab):
+                area.removeDockWidget(tab)
+
+        for bar in area.findChildren(QTabBar):
+            # connected here, connections made when Qt created a bar were found lost after it reused the bar
+            for signal, slot in ((bar.tabCloseRequested, self._onTabCloseRequested), (bar.tabMoved, self._onTabMoved)):
+                try:
+                    signal.connect(slot, Qt.ConnectionType.UniqueConnection)
+                except TypeError:
+                    pass  # connected already
+            titles = [bar.tabText(i) for i in range(bar.count())]
+            real = next(filter(None, map(self._dockByTitle, titles)), None)
+            group = [real] + area.tabifiedDockWidgets(real) if real else []
+            tab = next((tab for tab in group if tab in self.addTabDocks), None)
+            if tab is not None and bar in self._tabBars(group):
+                if titles[-1] != ADD_TAB:
+                    self._tabAfter(self._dockByTitle(titles[-1]), tab)
+                elif bar.tabText(bar.currentIndex()) == ADD_TAB:
+                    # Qt shows the tab tabbed last, or a neighbor of a closed one
+                    self._tabInsteadOf(tab).raise_()
+            # Qt relabels tabs when it reorders them, the close buttons stay where they were
+            sides = (QTabBar.ButtonPosition.LeftSide, QTabBar.ButtonPosition.RightSide)
+            closable = [self._plotByTitle(title) is not None for title in titles]
+            if bar.tabsClosable() and any(c and not any(bar.tabButton(i, s) for s in sides)
+                                          for i, c in enumerate(closable)):
+                # gives each tab a close button again
+                bar.setTabsClosable(False)
+                bar.setTabsClosable(True)
+            for i in [i for i, c in enumerate(closable) if not c]:
+                for side in sides:
+                    button = bar.tabButton(i, side)
+                    if button is not None:
+                        bar.setTabButton(i, side, None)
+                        button.deleteLater()
 
     def tabPlots(self):
         """ shows the plots as tabs next to the anchor dock, e.g. in the standard view, which has no plots """
+        # without an animation the standard view has the "+" of the empty plot area
+        anchor = self.anchorDock or next(filter(self._inLayout, self.addTabDocks), None)
         for dock in self.plotDocks.values():
-            self.plotArea.tabifyDockWidget(self.anchorDock, dock)
+            if anchor is None:
+                self.plotArea.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, dock)
+                anchor = dock
+            else:
+                # like _tabAfter, Qt 6.12 does not move a dock that is in the layout
+                self.plotArea.removeDockWidget(dock)
+                self.plotArea.tabifyDockWidget(anchor, dock)
+            dock.show()
         if self.currentPlot is not None:
             self.plotDocks[self.currentPlot].raise_()
+        self._schedulePlacing()
 
-    def _leaveAddTab(self):
-        """ shows the data dock if Qt has made the "+" tab the shown one, e.g. after restoring a view """
-        if not self.addTabDock.visibleRegion().isEmpty():
-            self.dataDock.raise_()
+    def _tabInsteadOf(self, tab):
+        """ the tab to show instead of the given "+" tab: the current plot or the last other tab of its group """
+        others = [dock for dock in self.plotArea.tabifiedDockWidgets(tab) if dock not in self.addTabDocks]
+        current = self.plotDocks.get(self.currentPlot)
+        return current if current in others else (others[-1] if others else None)
 
     def _removePlot(self, name):
         dock = self.plotDocks.pop(name, None)
@@ -346,40 +486,125 @@ class PlotManager(QWidget):
             self._syncTree()
         if not self.plotDocks:
             self.allPlotsClosed.emit()
+        self._schedulePlacing()
 
-    def renamePlot(self, name):
-        """ asks for a new title of the plot with the given object name """
+    def renamePlot(self, name, title):
+        """ gives the plot with the given object name a new title, the titles of the tabs are unique """
         dock = self.plotDocks[name]
-        title, ok = QInputDialog.getText(self, "Rename plot", "Title of the plot:", text=dock.windowTitle())
         title = title.strip()
-        if not (ok and title) or title == dock.windowTitle():
+        if not title or title == dock.windowTitle():
             return
-        if title == ADD_TAB or title in {d.windowTitle() for d in self.plotDocks.values()}:
-            self._logger.error(f"A plot with the title '{title}' exists")
+        if title == ADD_TAB or self._dockByTitle(title) is not None:
+            self._logger.error(f"A tab with the title '{title}' exists")
             return
         dock.setWindowTitle(title)
         self.plotCharts[name].title = title
         self._updateHeader()
 
+    def editTitle(self, bar, index):
+        """ edits the title of the plot of the given tab in place, enter or leaving the field applies it, escape not """
+        name = self._plotByTitle(bar.tabText(index))
+        if name is None:
+            return
+        self._finishTitleEdit(False)
+        edit = QLineEdit(bar.tabText(index), bar)
+        edit.setGeometry(bar.tabRect(index))
+        edit.selectAll()
+        edit.installEventFilter(self)
+        edit.editingFinished.connect(lambda: self._finishTitleEdit(True))
+        self._titleEdit, self._titleEditPlot = edit, name
+        edit.show()
+        edit.setFocus()
+
+    def _finishTitleEdit(self, apply):
+        edit, self._titleEdit = self._titleEdit, None
+        if edit is None:
+            return
+        # hiding it loses the focus, which finishes the edit again
+        edit.hide()
+        edit.deleteLater()
+        if apply and self._titleEditPlot in self.plotDocks:
+            self.renamePlot(self._titleEditPlot, edit.text())
+
+    def _closeTab(self, bar, index):
+        name = self._plotByTitle(bar.tabText(index))
+        if name is not None:
+            self.plotDocks[name].close()
+
+    def _tabMenu(self, bar, index):
+        """ menu of a plot tab, `None` for the other tabs """
+        if self._plotByTitle(bar.tabText(index)) is None:
+            return None
+        menu = QMenu(self)
+        menu.addAction("&Rename", lambda: self.editTitle(bar, index))
+        menu.addAction("&Close", lambda: self._closeTab(bar, index))
+        return menu
+
+    def _initTabBar(self, bar):
+        if bar.tabsClosable():
+            return
+        bar.installEventFilter(self)
+        # many plots: tabs keep a readable width and the bar scrolls with arrows, like browser tabs
+        bar.setUsesScrollButtons(True)
+        bar.setStyleSheet(f"QTabBar::tab {{ min-width: {TAB_MIN_WIDTH}; }}")
+        # a close button on each plot tab, placeAddTabs removes the others
+        bar.setTabsClosable(True)
+        self._schedulePlacing()
+
+    @pyqtSlot(int)
+    def _onTabCloseRequested(self, index):
+        self._closeTab(self.sender(), index)
+
+    @pyqtSlot(int, int)
+    def _onTabMoved(self, *_):
+        self._schedulePlacing()
+
     def eventFilter(self, obj, event):
-        if obj is self.plotArea and event.type() == QEvent.Type.ChildPolished \
-                and isinstance(event.child(), QTabBar):
-            tabBar = event.child()
-            tabBar.installEventFilter(self)
-            # many plots: tabs keep a readable width and the bar scrolls with arrows, like browser tabs
-            tabBar.setUsesScrollButtons(True)
-            tabBar.setStyleSheet(f"QTabBar::tab {{ min-width: {TAB_MIN_WIDTH}; }}")
-        elif isinstance(obj, QTabBar) and event.type() == QEvent.Type.MouseButtonPress \
-                and event.button() == Qt.MouseButton.LeftButton \
-                and obj.tabText(obj.tabAt(event.position().toPoint())) == ADD_TAB:
-            self.addPlot()
-            return True
-        elif isinstance(obj, QTabBar) and event.type() == QEvent.Type.MouseButtonDblClick:
-            title = obj.tabText(obj.tabAt(event.position().toPoint()))
-            for name, dock in self.plotDocks.items():
-                if dock.windowTitle() == title:
-                    self.renamePlot(name)
+        typ = event.type()
+        if not hasattr(self, "plotArea"):
+            # the Python side is already gone while Qt deletes the window
+            pass
+        elif obj is self.plotArea:
+            if typ == QEvent.Type.ChildPolished and isinstance(event.child(), QTabBar):
+                self._initTabBar(event.child())
+            elif typ == QEvent.Type.LayoutRequest:
+                # docks have been moved, tabbed, closed or a view restored
+                self._schedulePlacing()
+        elif obj is self._titleEdit:
+            if typ == QEvent.Type.KeyPress and event.key() == Qt.Key.Key_Escape:
+                self._finishTitleEdit(False)
+                return True
+        elif isinstance(obj, QTabBar):
+            if typ == QEvent.Type.ChildAdded:
+                # e.g. a close button of a new tab
+                self._schedulePlacing()
+            elif typ == QEvent.Type.ContextMenu:
+                # no menu of the plot area to show and hide docks
+                menu = self._tabMenu(obj, obj.tabAt(event.pos()))
+                if menu is not None:
+                    menu.exec(event.globalPos())
+                return True
+            elif typ == QEvent.Type.MouseButtonRelease and obj is self._pressedBar:
+                self._pressedBar = None
+                self._schedulePlacing()
+            elif typ in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonDblClick):
+                index = obj.tabAt(event.position().toPoint())
+                title = obj.tabText(index)
+                if title == ADD_TAB and typ == QEvent.Type.MouseButtonPress \
+                        and event.button() == Qt.MouseButton.LeftButton:
+                    # the new plot goes into the tab group of the clicked "+"
+                    self.addPlot(next(filter(None, (self._dockByTitle(obj.tabText(i)) for i in range(obj.count()))),
+                                      None))
                     return True
+                if event.button() == Qt.MouseButton.MiddleButton:
+                    self._closeTab(obj, index)
+                    return True
+                if typ == QEvent.Type.MouseButtonDblClick and event.button() == Qt.MouseButton.LeftButton \
+                        and self._plotByTitle(title) is not None:
+                    self.editTitle(obj, index)
+                    return True
+                if event.button() == Qt.MouseButton.LeftButton:
+                    self._pressedBar = obj
         return super().eventFilter(obj, event)
 
     def showData(self, dataPointBuffers):
@@ -393,7 +618,7 @@ class PlotManager(QWidget):
         """ adds new data to the visible plots, hidden ones (e.g. other tabs) catch up when they are shown """
         self._lastBuffers = dataPointBuffers
         for name, chart in self.plotCharts.items():
-            if not self.plotDocks[name].visibleRegion().isEmpty():
+            if isShown(self.plotDocks[name]):
                 chart.updateCurves(dataPointBuffers)
 
     def closeAllPlots(self):
@@ -447,6 +672,15 @@ class PlotManager(QWidget):
     def _onExportDone(self, success):
         self.exporter = None
         self.exportDone.emit(success)
+
+
+def isShown(dock):
+    """
+    `True` if the dock is shown, e.g. not a hidden tab, which Qt moves out of its window. Without a title bar the
+    visible region of a dock is empty, its contents cover it.
+    """
+    return dock.isVisible() and not dock.window().isMinimized() \
+        and dock.geometry().intersects(dock.parentWidget().rect())
 
 
 def _colorIcon(color):
