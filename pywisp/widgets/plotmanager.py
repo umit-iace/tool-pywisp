@@ -132,6 +132,8 @@ class PlotManager(QWidget):
         self._titleEditPlot = None
         # tab bar with a pressed tab, which may be dragged
         self._pressedBar = None
+        # tab bar and title of the tab pressed with the middle button, closed on release
+        self._middlePressed = None
         self.placeAddTabs()
 
     def updateDataPoints(self, dataPointNames):
@@ -584,6 +586,14 @@ class PlotManager(QWidget):
                 if menu is not None:
                     menu.exec(event.globalPos())
                 return True
+            elif typ == QEvent.Type.MouseButtonRelease and event.button() == Qt.MouseButton.MiddleButton:
+                # closed on release over the tab that was pressed, like a click: closing on the press shifts the
+                # next tab under the mouse, which got the release (and the following click) then
+                index = obj.tabAt(event.position().toPoint())
+                if self._middlePressed == (obj, obj.tabText(index)):
+                    self._closeTab(obj, index)
+                self._middlePressed = None
+                return True
             elif typ == QEvent.Type.MouseButtonRelease and obj is self._pressedBar:
                 self._pressedBar = None
                 self._schedulePlacing()
@@ -597,7 +607,7 @@ class PlotManager(QWidget):
                                       None))
                     return True
                 if event.button() == Qt.MouseButton.MiddleButton:
-                    self._closeTab(obj, index)
+                    self._middlePressed = (obj, title)
                     return True
                 if typ == QEvent.Type.MouseButtonDblClick and event.button() == Qt.MouseButton.LeftButton \
                         and self._plotByTitle(title) is not None:

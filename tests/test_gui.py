@@ -1230,6 +1230,15 @@ def test_tab_context_menu_and_middle_click(gui, qtbot, monkeypatch):
     qtbot.mouseClick(bar, Qt.MouseButton.MiddleButton, pos=bar.tabRect(1).center())
     assert pm.plotDocks == {} and gui.animationDock.isVisible()
 
+    # the middle button closes on release, exactly the clicked tab of several
+    pm.addPlot()
+    pm.addPlot()
+    qtbot.waitUntil(lambda: ('Animation', 'plot_000', 'plot_001', '+') in plotTabs(gui))
+    qtbot.mousePress(bar, Qt.MouseButton.MiddleButton, pos=bar.tabRect(1).center())
+    assert list(pm.plotDocks) == ['plot_000', 'plot_001']
+    qtbot.mouseRelease(bar, Qt.MouseButton.MiddleButton, pos=bar.tabRect(1).center())
+    assert list(pm.plotDocks) == ['plot_001']
+
 
 def test_no_menu_to_hide_docks(gui, qtbot):
     from PyQt6.QtGui import QContextMenuEvent

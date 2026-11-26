@@ -83,6 +83,8 @@ class PlotChart(PlotWidget):
         # plot widget settings
         self.gridLines = Grid(self.getPlotItem())
         self.getPlotItem().getAxis("bottom").setLabel(text="Time", units="s")
+        # pyqtgraph keeps 1 px at the top, where the top tick label of the y axis is cut then
+        self.getPlotItem().layout.setContentsMargins(1, 10, 1, 1)
 
         # enable down-sampling and clipping for better performance
         self.setClipToView(True)
@@ -258,10 +260,13 @@ class PlotChart(PlotWidget):
                 viewBox.setXLink(plotItem.vb)
                 plotItem.vb.enableAutoRange(ViewBox.XAxis, autoX)
                 axis = AxisItem('right')
+                axis.setStyle(tickTextOffset=2)
                 axis.linkToView(viewBox)
                 self.axisViews[name] = (viewBox, axis)
             # the columns behind the right axis of the plot item, in the order of the curves
             plotItem.layout.addItem(self.axisViews[name][1], 2, col)
+            # the label of an axis sits at its outer edge, the next axis needs a gap
+            plotItem.layout.setColumnSpacing(col, 10 if col < len(names) + 2 else 0)
         self._colorMainAxis()
 
     def _colorMainAxis(self):
