@@ -14,26 +14,174 @@ __all__ = ["Visualizer", "MplVisualizer", "VtkVisualizer"]
 
 try:
     import vtk
-    from vtk.qt.QVTKRenderWindowInteractor import QVTKRenderWindowInteractor
-
-
-    class QVTKRenderWindowInteractor(QVTKRenderWindowInteractor):
-        """
-        overload class to patch problem with zooming in vtk window
-        the reason is that the QWheelEvent in PyQt6 hasn't the function delta()
-        so we have to replace that with angleDelta()
-        the error is caused by vtk 7.0.0
-        """
-
-        # override function
-        def wheelEvent(self, ev):
-            if ev.angleDelta().y() >= 0:
-                self._Iren.MouseWheelForwardEvent()
-            else:
-                self._Iren.MouseWheelBackwardEvent()
-
+    from vtkmodules.qt.QVTKRenderWindowInteractor import _keysyms, _keysyms_for_ascii
 except ImportError:
-    QVTKRenderWindowInteractor = None
+    vtk = None
+
+if vtk is not None:
+    from PyQt6.QtCore import QSize, Qt, QTimer
+    from PyQt6.QtGui import QSurfaceFormat
+    from PyQt6.QtOpenGLWidgets import QOpenGLWidget
+
+    class QVtkOpenGLWidget(QOpenGLWidget):
+        """
+        Shows a vtk render window in a `QOpenGLWidget`, like `QVTKOpenGLNativeWidget` of the vtk C++ api.
+
+        vtk renders into the framebuffer of the widget instead of a native window of its own, so it works without
+        X11 (e.g. native Wayland) and moves with docks and tabs like any other widget. Render with :meth:`update`
+        (or ``GetRenderWindow().GetInteractor().Render()``), a direct ``Render()`` of the render window outside of
+        :meth:`paintGL` does nothing.
+        """
+        _BUTTONS = {Qt.MouseButton.LeftButton: "LeftButton", Qt.MouseButton.RightButton: "RightButton",
+                    Qt.MouseButton.MiddleButton: "MiddleButton"}
+
+        def __init__(self, parent=None):
+            super().__init__(parent)
+            # vtk needs a core profile of OpenGL 3.2 or newer
+            fmt = QSurfaceFormat()
+            fmt.setVersion(3, 2)
+            fmt.setProfile(QSurfaceFormat.OpenGLContextProfile.CoreProfile)
+            fmt.setDepthBufferSize(24)
+            fmt.setStencilBufferSize(8)
+            self.setFormat(fmt)
+
+            self._renderWindow = vtk.vtkGenericOpenGLRenderWindow()
+            # renders into the framebuffer qt binds for paintGL
+            self._renderWindow.SetFrameBlitModeToBlitToCurrent()
+            self._renderWindow.SetReadyForRendering(False)
+            self._renderWindow.SetMultiSamples(0)
+            self._renderWindow.AddObserver("WindowMakeCurrentEvent", lambda *args: self.makeCurrent())
+            self._renderWindow.AddObserver("CursorChangedEvent", lambda *args: QTimer.singleShot(0, self._setCursor))
+
+            self._interactor = vtk.vtkGenericRenderWindowInteractor()
+            self._interactor.SetRenderWindow(self._renderWindow)
+            # every render request repaints the widget, vtk renders in paintGL
+            self._interactor.EnableRenderOff()
+            self._interactor.AddObserver("RenderEvent", lambda *args: self.update())
+            self._timer = QTimer(self)
+            self._timer.timeout.connect(self._interactor.TimerEvent)
+            self._interactor.AddObserver("CreateTimerEvent", lambda *args: self._timer.start(10))
+            self._interactor.AddObserver("DestroyTimerEvent", lambda *args: self._timer.stop())
+
+            self._initialized = False
+            self._wheelDelta = 0
+            self.setMouseTracking(True)
+            self.setFocusPolicy(Qt.FocusPolicy.WheelFocus)
+
+        def GetRenderWindow(self):
+            return self._renderWindow
+
+        def sizeHint(self):
+            return QSize(400, 400)
+
+        def initializeGL(self):
+            # the context is created anew e.g. when the widget moves to another window, the old one takes the
+            # graphics resources of vtk with it
+            self.context().aboutToBeDestroyed.connect(self._releaseGraphicsResources)
+            self._renderWindow.SetIsCurrent(True)
+            self._renderWindow.OpenGLInitContext()
+            if not self._initialized:
+                self._interactor.Initialize()
+                self._initialized = True
+            self._resizeRenderWindow()
+
+        def resizeGL(self, w, h):
+            self._resizeRenderWindow()
+
+        def paintGL(self):
+            self._renderWindow.SetIsCurrent(True)
+            self._renderWindow.SetReadyForRendering(True)
+            try:
+                self._renderWindow.Render()
+            finally:
+                self._renderWindow.SetReadyForRendering(False)
+
+        def _resizeRenderWindow(self):
+            scale = self.devicePixelRatioF()
+            w, h = round(self.width() * scale), round(self.height() * scale)
+            self._renderWindow.SetDPI(round(72 * scale))
+            self._renderWindow.SetSize(w, h)
+            self._interactor.SetSize(w, h)
+            self._interactor.ConfigureEvent()
+
+        def _releaseGraphicsResources(self):
+            self.makeCurrent()
+            self._renderWindow.SetIsCurrent(True)
+            self._renderWindow.ReleaseGraphicsResources(self._renderWindow)
+            self.doneCurrent()
+
+        def _setCursor(self):
+            cursors = {1: Qt.CursorShape.ArrowCursor, 2: Qt.CursorShape.SizeBDiagCursor,
+                       3: Qt.CursorShape.SizeFDiagCursor, 4: Qt.CursorShape.SizeBDiagCursor,
+                       5: Qt.CursorShape.SizeFDiagCursor, 6: Qt.CursorShape.SizeVerCursor,
+                       7: Qt.CursorShape.SizeHorCursor, 8: Qt.CursorShape.SizeAllCursor,
+                       9: Qt.CursorShape.PointingHandCursor, 10: Qt.CursorShape.CrossCursor}
+            self.setCursor(cursors.get(self._renderWindow.GetCurrentCursor(), Qt.CursorShape.ArrowCursor))
+
+        def _setEventInformation(self, ev, pos=None, key="\0", keySym=None, repeat=0):
+            pos = pos if pos is not None else self.mapFromGlobal(self.cursor().pos()).toPointF()
+            mods = ev.modifiers() if hasattr(ev, "modifiers") else Qt.KeyboardModifier.NoModifier
+            scale = self.devicePixelRatioF()
+            self._interactor.SetEventInformationFlipY(round(pos.x() * scale), round(pos.y() * scale),
+                                                      bool(mods & Qt.KeyboardModifier.ControlModifier),
+                                                      bool(mods & Qt.KeyboardModifier.ShiftModifier),
+                                                      key, repeat, keySym)
+
+        def enterEvent(self, ev):
+            self._setEventInformation(ev, ev.position())
+            self._interactor.EnterEvent()
+
+        def leaveEvent(self, ev):
+            self._setEventInformation(ev)
+            self._interactor.LeaveEvent()
+
+        def mousePressEvent(self, ev):
+            repeat = int(ev.type() == ev.Type.MouseButtonDblClick)
+            self._setEventInformation(ev, ev.position(), repeat=repeat)
+            button = self._BUTTONS.get(ev.button())
+            if button is not None:
+                getattr(self._interactor, button + "PressEvent")()
+
+        def mouseReleaseEvent(self, ev):
+            self._setEventInformation(ev, ev.position())
+            button = self._BUTTONS.get(ev.button())
+            if button is not None:
+                getattr(self._interactor, button + "ReleaseEvent")()
+
+        def mouseMoveEvent(self, ev):
+            self._setEventInformation(ev, ev.position())
+            self._interactor.MouseMoveEvent()
+
+        def wheelEvent(self, ev):
+            # a notch is 120, touchpads send fractions of it
+            self._wheelDelta += ev.angleDelta().y()
+            if abs(self._wheelDelta) >= 120:
+                self._setEventInformation(ev, ev.position())
+                if self._wheelDelta > 0:
+                    self._interactor.MouseWheelForwardEvent()
+                else:
+                    self._interactor.MouseWheelBackwardEvent()
+                self._wheelDelta = 0
+
+        def _keyInformation(self, ev):
+            # as QVTKRenderWindowInteractor: the char of the key, else its qt key code, as vtk keysym
+            text = ev.text()
+            keySym = _keysyms_for_ascii[ord(text[0])] if text and ord(text[0]) < 128 else None
+            return (text[0] if text else "\0"), keySym or _keysyms.get(ev.key()) or "None"
+
+        def keyPressEvent(self, ev):
+            key, keySym = self._keyInformation(ev)
+            self._setEventInformation(ev, key=key, keySym=keySym)
+            self._interactor.KeyPressEvent()
+            self._interactor.CharEvent()
+
+        def keyReleaseEvent(self, ev):
+            key, keySym = self._keyInformation(ev)
+            self._setEventInformation(ev, key=key, keySym=keySym)
+            self._interactor.KeyReleaseEvent()
+
+else:
+    QVtkOpenGLWidget = None
 
 
 class Visualizer(metaclass=ABCMeta):

@@ -12,15 +12,14 @@ import yaml
 vtkErrorMsg = ""
 try:
     from vtk import vtkRenderer
-    # import patched class that fixes scroll problem
-    from .visualization import QVTKRenderWindowInteractor
+    from .visualization import QVtkOpenGLWidget
 
     vtkAvailable = True
 except ImportError as e:
     vtkAvailable = False
     vtkErrorMsg = e
     vtkRenderer = None
-    QVTKRenderWindowInteractor = None
+    QVtkOpenGLWidget = None
 
 try:
     from yaml import CSafeLoader as SafeLoader
@@ -356,6 +355,12 @@ class MainGui(QMainWindow):
         # animation
         self.actSaveAnimation = QAction("&Save Animation", self, checkable=True)
         self.optMenu.addAction(self.actSaveAnimation)
+        # only shown for a vtk animation
+        self.actResetCamera = QAction("&Reset Camera", self)
+        self.optMenu.addAction(self.actResetCamera)
+        self.actResetCamera.triggered.connect(self.resetCamera)
+        self.optMenu.aboutToShow.connect(
+            lambda: self.actResetCamera.setVisible(isinstance(self.visualizer, VtkVisualizer)))
 
         # experiment
         self.expMenu = self.menuBar().addMenu('&Experiment')
@@ -795,14 +800,14 @@ class MainGui(QMainWindow):
                 # vtk window
                 if self.animationFrame is None:
                     self.animationFrame = QFrame()
-                    self.vtkWidget = QVTKRenderWindowInteractor(self.animationFrame)
+                    self.vtkWidget = QVtkOpenGLWidget(self.animationFrame)
                 self.animationLayout.addWidget(self.vtkWidget)
                 self.animationFrame.setLayout(self.animationLayout)
                 self.animationDock.setWidget(self.animationFrame)
                 self.vtkRenderer = vtkRenderer()
                 self.vtkWidget.GetRenderWindow().AddRenderer(self.vtkRenderer)
                 self.visualizer = vis(self.vtkRenderer)
-                self.vtkWidget.Initialize()
+                self.vtkWidget.update()
             else:
                 self._logger.warning("visualizer depends on vtk which is "
                                      "not available on this system!")
@@ -1002,6 +1007,12 @@ class MainGui(QMainWindow):
         self._updateVisualizer()
         self.plotManager.updateCharts(self.session.currentBuffers)
 
+    def resetCamera(self):
+        """ moves the camera of a vtk animation back to the pose saved by `VtkVisualizer.saveCameraPose` """
+        if isinstance(self.visualizer, VtkVisualizer):
+            self.visualizer.resetCamera()
+            self.vtkWidget.update()
+
     def _updateVisualizer(self):
         # a hidden animation costs as much as a shown one, skip it unless every frame is saved
         hidden = not isShown(self.animationDock)
@@ -1011,7 +1022,7 @@ class MainGui(QMainWindow):
             try:
                 self.visualizer.update(buffers)
                 if self.vtkWidget is not None:
-                    self.vtkWidget.GetRenderWindow().GetInteractor().Render()
+                    self.vtkWidget.update()
             except Exception:
                 # disable the visualizer, otherwise the error would repeat with every timer tick
                 self._logger.exception(f"Visualizer '{type(self.visualizer).__name__}' failed and has been disabled")

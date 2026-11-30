@@ -1972,3 +1972,59 @@ def test_many_plot_tabs_scroll(gui, qtbot):
     assert bar.usesScrollButtons()
     assert bar.tabRect(1).width() >= bar.fontMetrics().horizontalAdvance("plot_000")
     assert sum(bar.tabRect(i).width() for i in range(bar.count())) > bar.width()
+
+
+def test_vtk_animation_renders_into_qt_widget(qtbot, cleanRegistry, tmp_path):
+    vtk = pytest.importorskip("vtk")
+    from PyQt6.QtGui import QWheelEvent
+
+    class VtkVis(pw.VtkVisualizer):
+        def __init__(self, renderer):
+            super().__init__(renderer)
+            source = vtk.vtkSphereSource()
+            mapper = vtk.vtkPolyDataMapper()
+            mapper.SetInputConnection(source.GetOutputPort())
+            actor = vtk.vtkActor()
+            actor.SetMapper(mapper)
+            renderer.AddActor(actor)
+            renderer.ResetCamera()
+
+        def update(self, dataPoints):
+            ...
+
+        def saveIfChecked(self):
+            ...
+
+    pw.registerConnection(DummyConnection)
+    pw.registerExperimentModule(Dummy)
+    pw.registerVisualizer(VtkVis)
+    (tmp_path / "default.sreg").write_text(SREG.replace("  Remote:\n    Gain", "  Visu: [VtkVis]\n  Remote:\n    Gain"))
+    form = pw.MainGui()
+    qtbot.addWidget(form)
+    form.show()
+    widget = form.vtkWidget
+    assert isinstance(widget, pw.visualization.QVtkOpenGLWidget)
+    # no native window of its own, it has to move with the tabs of the plot area, also without X11
+    assert not widget.testAttribute(Qt.WidgetAttribute.WA_NativeWindow)
+    qtbot.waitUntil(lambda: form.vtkRenderer.GetSize()[0] > 0)
+
+    camera = form.vtkRenderer.GetActiveCamera()
+    distance = camera.GetDistance()
+    pos = QPointF(widget.width() / 2, widget.height() / 2)
+    QApplication.sendEvent(widget, QWheelEvent(pos, widget.mapToGlobal(pos), QPoint(), QPoint(0, 120),
+                                               Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier,
+                                               Qt.ScrollPhase.NoScrollPhase, False))
+    assert camera.GetDistance() < distance
+
+
+def test_reset_camera_only_for_vtk_animation(gui, qtbot):
+    gui.optMenu.aboutToShow.emit()
+    assert not gui.actResetCamera.isVisible()
+
+    gui.visualizer = mock.Mock(spec=pw.VtkVisualizer)
+    gui.vtkWidget = mock.Mock()
+    gui.optMenu.aboutToShow.emit()
+    assert gui.actResetCamera.isVisible()
+    gui.actResetCamera.trigger()
+    gui.visualizer.resetCamera.assert_called_once()
+    gui.vtkWidget.update.assert_called_once()
