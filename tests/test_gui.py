@@ -1998,7 +1998,7 @@ def test_vtk_animation_renders_into_qt_widget(qtbot, cleanRegistry, tmp_path):
     pw.registerConnection(DummyConnection)
     pw.registerExperimentModule(Dummy)
     pw.registerVisualizer(VtkVis)
-    (tmp_path / "default.sreg").write_text(SREG.replace("  Remote:\n    Gain", "  Visu: [VtkVis]\n  Remote:\n    Gain"))
+    (tmp_path / "default.sreg").write_text(SREG.replace("  Remote:\n", "  Visu: [VtkVis]\n  Remote:\n"))
     form = pw.MainGui()
     qtbot.addWidget(form)
     form.show()
@@ -2015,6 +2015,11 @@ def test_vtk_animation_renders_into_qt_widget(qtbot, cleanRegistry, tmp_path):
                                                Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier,
                                                Qt.ScrollPhase.NoScrollPhase, False))
     assert camera.GetDistance() < distance
+
+    # switching the experiment keeps the widget (and its OpenGL context) and shows only the new renderer
+    form.experimentDoubleClicked(form.experimentList.item(1))
+    assert form.vtkWidget is widget and widget.parent() is form.animationFrame
+    assert list(widget.GetRenderWindow().GetRenderers()) == [form.vtkRenderer]
 
 
 def test_reset_camera_only_for_vtk_animation(gui, qtbot):

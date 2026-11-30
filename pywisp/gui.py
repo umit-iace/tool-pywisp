@@ -486,7 +486,10 @@ class MainGui(QMainWindow):
 
     def visualizerChanged(self, idx):
         for i in reversed(range(self.animationLayout.count())):
-            self.animationLayout.itemAt(i).widget().setParent(None)
+            widget = self.animationLayout.itemAt(i).widget()
+            # unparenting the vtk widget destroys its OpenGL context, it is reused for the next vtk visualizer
+            if widget is not self.vtkWidget:
+                widget.setParent(None)
         if idx == -1:
             return
 
@@ -801,9 +804,13 @@ class MainGui(QMainWindow):
                 if self.animationFrame is None:
                     self.animationFrame = QFrame()
                     self.vtkWidget = QVtkOpenGLWidget(self.animationFrame)
-                self.animationLayout.addWidget(self.vtkWidget)
+                if self.animationLayout.indexOf(self.vtkWidget) == -1:
+                    self.animationLayout.addWidget(self.vtkWidget)
                 self.animationFrame.setLayout(self.animationLayout)
                 self.animationDock.setWidget(self.animationFrame)
+                renderWindow = self.vtkWidget.GetRenderWindow()
+                for renderer in list(renderWindow.GetRenderers()):
+                    renderWindow.RemoveRenderer(renderer)
                 self.vtkRenderer = vtkRenderer()
                 self.vtkWidget.GetRenderWindow().AddRenderer(self.vtkRenderer)
                 self.visualizer = vis(self.vtkRenderer)
