@@ -5,7 +5,7 @@ The plots of the plot area and the data point tree that fills them, and the expo
 import logging
 
 from PyQt6.QtCore import QEvent, Qt, QTimer, pyqtSignal, pyqtSlot
-from PyQt6.QtGui import QActionGroup, QColor, QIcon, QPixmap
+from PyQt6.QtGui import QActionGroup, QColor, QGuiApplication, QIcon, QPixmap
 from PyQt6.QtWidgets import QCheckBox, QColorDialog, QDockWidget, QHBoxLayout, QLineEdit, QMenu, QPushButton, \
     QSpinBox, QTabBar, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
 
@@ -32,6 +32,8 @@ TREE_STYLE_SHEET = """
 ADD_TAB = "+"
 #: smallest width of a plot tab, more tabs than fit are scrolled
 TAB_MIN_WIDTH = "6em"
+#: interval in ms to check again whether a pressed tab was released
+PLACE_RETRY_MS = 100
 
 #: interpolation between the points of a curve, the value is the pyqtgraph step mode
 INTERPOLATIONS = {"Linear": None, "Zero-order hold": "left"}
@@ -132,6 +134,10 @@ class PlotManager(QWidget):
         self._titleEditPlot = None
         # tab bar with a pressed tab, which may be dragged
         self._pressedBar = None
+        # the pressed tab was released since the last placing, it may have been dragged to another tab group
+        self._dragEnded = False
+        # the plots of each tab group at the last placing
+        self._groupLayout = None
         # tab bar and title of the tab pressed with the middle button, closed on release
         self._middlePressed = None
         self.placeAddTabs()
@@ -347,7 +353,8 @@ class PlotManager(QWidget):
         dock.setTitleBarWidget(QWidget())
         # only shown in the empty plot area
         button = QPushButton("Add plot")
-        button.clicked.connect(lambda: self.addPlot())
+        # the new plot goes into the tab group of this "+"
+        button.clicked.connect(lambda: self.addPlot(dock))
         page = QWidget()
         QVBoxLayout(page).addWidget(button, alignment=Qt.AlignmentFlag.AlignCenter)
         dock.setWidget(page)
@@ -387,7 +394,13 @@ class PlotManager(QWidget):
         # QTabBar keeps the index of a pressed tab, which may be dragged, and a tab dragged out of its bar floats until
         # it is dropped. Changing the layout meanwhile crashes Qt, the release places the tabs
         if self._pressedBar is not None:
-            return
+            if QGuiApplication.mouseButtons() & Qt.MouseButton.LeftButton:
+                # retried, the release may not reach the pressed bar
+                QTimer.singleShot(PLACE_RETRY_MS, self._schedulePlacing)
+                return
+            # the release went to another widget, e.g. while Qt dragged the tab out (seen on some platforms)
+            self._pressedBar = None
+            self._dragEnded = True
         # plots never stay a window of their own, e.g. a tab dropped outside of the plot area goes back
         for dock in self._contentDocks():
             if dock.isFloating():
@@ -416,6 +429,13 @@ class PlotManager(QWidget):
         for tab in free:
             if self._inLayout(tab):
                 area.removeDockWidget(tab)
+        layout = {frozenset(dock for dock in group if dock not in self.addTabDocks) for group in groups}
+        if self._dragEnded and self._groupLayout is not None and layout != self._groupLayout and len(groups) > 1:
+            # Qt gives a tab dropped beside the others the smallest size, all tab groups get the same room instead
+            size = area.width() + area.height()
+            for orientation in (Qt.Orientation.Horizontal, Qt.Orientation.Vertical):
+                area.resizeDocks([group[0] for group in groups], [size] * len(groups), orientation)
+        self._groupLayout, self._dragEnded = layout, False
 
         for bar in area.findChildren(QTabBar):
             # connected here, connections made when Qt created a bar were found lost after it reused the bar
@@ -596,6 +616,7 @@ class PlotManager(QWidget):
                 return True
             elif typ == QEvent.Type.MouseButtonRelease and obj is self._pressedBar:
                 self._pressedBar = None
+                self._dragEnded = True
                 self._schedulePlacing()
             elif typ in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonDblClick):
                 index = obj.tabAt(event.position().toPoint())

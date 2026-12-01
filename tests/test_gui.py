@@ -13,8 +13,8 @@ import numpy as np
 import pytest
 import yaml
 from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, QPointF, Qt
-from PyQt6.QtGui import QMouseEvent
-from PyQt6.QtWidgets import QApplication, QDockWidget, QFileDialog, QLabel, QTabBar, QWidget
+from PyQt6.QtGui import QGuiApplication, QMouseEvent
+from PyQt6.QtWidgets import QApplication, QDockWidget, QFileDialog, QLabel, QPushButton, QTabBar, QWidget
 
 import pywisp as pw
 from pywisp.connectionManager import ConnectionManager
@@ -1774,14 +1774,17 @@ def drag(widget, start, globalTarget, dock):
 
     left, none = Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton
     start = widget.mapToGlobal(start)
-    send(QEvent.Type.MouseButtonPress, widget, start, left, left)
     floated = False
-    for k in range(1, 31):
-        send(QEvent.Type.MouseMove, QWidget.mouseGrabber() or widget, start + (globalTarget - start) * k / 30, none,
-             left)
-        QCoreApplication.processEvents()
-        floated = floated or dock.isFloating()
-    send(QEvent.Type.MouseButtonRelease, QWidget.mouseGrabber() or widget, globalTarget, left, none)
+    # sent events do not update the buttons Qt reports as held, real ones do
+    with mock.patch.object(QGuiApplication, 'mouseButtons', lambda: left):
+        send(QEvent.Type.MouseButtonPress, widget, start, left, left)
+        for k in range(1, 31):
+            send(QEvent.Type.MouseMove, QWidget.mouseGrabber() or widget, start + (globalTarget - start) * k / 30,
+                 none, left)
+            QCoreApplication.processEvents()
+            floated = floated or dock.isFloating()
+        receiver = QWidget.mouseGrabber() or widget
+    send(QEvent.Type.MouseButtonRelease, receiver, globalTarget, left, none)
     QCoreApplication.processEvents()
     return floated
 
@@ -1824,6 +1827,47 @@ def test_tab_dragged_out_splits_the_plot_area(visuGui, qtbot):
     qtbot.waitUntil(lambda: set(plotTabs(gui)) == {('Animation', 'plot_001', '+'), ('plot_000', '+')})
     assert not dock.isFloating() and dock.x() > gui.animationDock.x()
     assert not any(tab.isFloating() for tab in pm.addTabDocks)
+
+
+def test_tab_dragged_out_gets_the_same_room(visuGui, qtbot):
+    gui = visuGui
+    pm = gui.plotManager
+    area = gui.plotArea
+    for _ in range(3):
+        pm.addPlot()
+    qtbot.waitUntil(lambda: ('Animation', 'plot_000', 'plot_001', 'plot_002', '+') in plotTabs(gui))
+    # Qt would give the dropped tab the smallest size, the tab groups share the plot area instead
+    assert dragTab(gui, 'plot_000', area.mapToGlobal(QPoint(area.width() - 30, area.height() // 2)))
+    right = pm.plotDocks['plot_000']
+    qtbot.waitUntil(lambda: abs(right.width() - area.width() / 2) < 0.1 * area.width())
+    # the docks are animated (AnimatedDocks), a tab is not dragged while they move
+    qtbot.wait(300)
+    # dropped below it, both share its height
+    r = right.geometry()
+    assert dragTab(gui, 'plot_002', area.mapToGlobal(QPoint(r.center().x(), r.bottom() - 20)))
+    qtbot.waitUntil(lambda: set(plotTabs(gui)) == {('Animation', 'plot_001', '+'), ('plot_000', '+'),
+                                                   ('plot_002', '+')})
+    below = pm.plotDocks['plot_002']
+    qtbot.waitUntil(lambda: abs(right.height() - below.height()) < 0.1 * area.height())
+    assert abs(right.width() - area.width() / 2) < 0.1 * area.width()
+
+
+def test_tab_dragged_out_with_release_elsewhere(visuGui, qtbot):
+    gui = visuGui
+    pm = gui.plotManager
+    area = gui.plotArea
+    pm.addPlot()
+    qtbot.waitUntil(lambda: ('Animation', 'plot_000', '+') in plotTabs(gui))
+    # some platforms deliver the release of a tab dragged out to another widget, the bar stays pressed
+    (bar, _), = plotTabs(gui).values()
+    pm._pressedBar = bar
+    dock = pm.plotDocks['plot_000']
+    area.removeDockWidget(dock)
+    area.splitDockWidget(gui.animationDock, dock, Qt.Orientation.Horizontal)
+    dock.show()
+    # the plot still gets its "+" once no button is held
+    qtbot.waitUntil(lambda: set(plotTabs(gui)) == {('Animation', '+'), ('plot_000', '+')})
+    assert pm._pressedBar is None
 
 
 def test_dragged_plot_stays_in_the_plot_area(visuGui, qtbot):
@@ -2033,3 +2077,30 @@ def test_reset_camera_only_for_vtk_animation(gui, qtbot):
     gui.actResetCamera.trigger()
     gui.visualizer.resetCamera.assert_called_once()
     gui.vtkWidget.update.assert_called_once()
+
+
+def test_add_tab_appends_at_the_end_of_its_group(visuGui, qtbot):
+    gui = visuGui
+    pm = gui.plotManager
+    pm.addPlot()
+    pm.addPlot()
+    qtbot.waitUntil(lambda: ('Animation', 'plot_000', 'plot_001', '+') in plotTabs(gui))
+    pm.setCurrentPlot('plot_000')
+    bar, _ = plotTabs(gui)[('Animation', 'plot_000', 'plot_001', '+')]
+    qtbot.mouseClick(bar, Qt.MouseButton.LeftButton, pos=bar.tabRect(bar.count() - 1).center())
+    qtbot.waitUntil(lambda: ('Animation', 'plot_000', 'plot_001', 'plot_002', '+') in plotTabs(gui))
+
+
+def test_add_button_adds_to_its_own_group(visuGui, qtbot):
+    gui = visuGui
+    pm = gui.plotManager
+    pm.addPlot()
+    area = gui.plotArea
+    area.removeDockWidget(pm.plotDocks['plot_000'])
+    area.splitDockWidget(gui.animationDock, pm.plotDocks['plot_000'], Qt.Orientation.Horizontal)
+    pm.plotDocks['plot_000'].show()
+    qtbot.waitUntil(lambda: set(plotTabs(gui)) == {('Animation', '+'), ('plot_000', '+')})
+    # the group of the current plot is a different one than the one of the button
+    addDock = next(d for d in pm.addTabDocks if gui.animationDock in area.tabifiedDockWidgets(d))
+    addDock.widget().findChild(QPushButton).click()
+    qtbot.waitUntil(lambda: set(plotTabs(gui)) == {('Animation', 'plot_001', '+'), ('plot_000', '+')})
