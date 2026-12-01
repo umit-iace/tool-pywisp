@@ -674,7 +674,7 @@ class PlotManager(QWidget):
         expData = {lbl: buf.snapshot() for lbl, buf in dataPoints.items()}
         # copied, confirmed parameters may still be logged during the export
         parameters = {key: list(values) for key, values in measurement.parameters.items()}
-        fileName = FileSelector(["CSV Data (*.csv)", "PNG Image (*.png)"]).getSaveFileName()
+        fileName = FileSelector(["CSV Data (*.csv)"]).getSaveFileName()
         self.exporter = Exporter(dataPoints=expData, parameters=parameters, fileName=fileName)
         self.exporter.done.connect(self._onExportDone)
         self.exporter.runExport()

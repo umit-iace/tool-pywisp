@@ -53,16 +53,11 @@ def test_export_csv_with_parameters(qtbot, tmp_path, dataPoints):
     np.testing.assert_array_equal(df['a'], [1.0, 2.0, 3.0, np.nan])
 
 
-def test_export_png_ignores_parameters(qtbot, tmp_path, dataPoints):
+def test_export_png_rejected(qtbot, tmp_path, dataPoints):
+    # images are saved per plot (PlotChart.saveImage), the export writes data only
     fileName = tmp_path / "data.png"
-    assert runExport(qtbot, dataPoints=dataPoints, parameters={'M.gain': [(0.0, 1.0)]}, fileName=str(fileName))
-    assert fileName.read_bytes()[:8] == b'\x89PNG\r\n\x1a\n'
-
-
-def test_export_png(qtbot, tmp_path, dataPoints):
-    fileName = tmp_path / "data.png"
-    assert runExport(qtbot, dataPoints=dataPoints, fileName=str(fileName))
-    assert fileName.read_bytes()[:8] == b'\x89PNG\r\n\x1a\n'
+    assert not runExport(qtbot, dataPoints=dataPoints, fileName=str(fileName))
+    assert not fileName.exists()
 
 
 def test_export_unsupported_extension(qtbot, tmp_path, dataPoints):
@@ -143,12 +138,6 @@ def test_export_csv_measurement_buffers(qtbot, tmp_path):
     df = pd.read_csv(fileName, index_col='time')
     assert list(df.columns) == ['v.x', 'v.y']
     np.testing.assert_array_equal(df.loc[0.0], [1.0, 2.0])
-
-
-def test_export_png_array(qtbot, tmp_path, arrayDataPoints):
-    fileName = tmp_path / "data.png"
-    assert runExport(qtbot, dataPoints=arrayDataPoints, fileName=str(fileName))
-    assert fileName.read_bytes()[:8] == b'\x89PNG\r\n\x1a\n'
 
 
 def test_plot_array_one_line_per_element(arrayDataPoints):

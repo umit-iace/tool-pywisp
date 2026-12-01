@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Export of data points to csv and png files.
+Export of data points to csv files, and plotting of data points for the plot images.
 """
 import logging
 import os
@@ -62,13 +62,14 @@ def plotDataPoints(dataPoints):
 
 class Exporter(QObject):
     """
-    Class exports data points from GUI to different formats (csv, png) as pandas dataframe.
+    Class exports data points from GUI as csv, via a pandas dataframe. Images are saved per plot, see
+    :meth:`pywisp.widgets.plotchart.PlotChart.saveImage`.
 
     :param dataPoints: dict of data point names and buffers
     :param parameters: optional logged settings ``{'Module.setting': [(time, value), ...]}``, see
         :attr:`pywisp.measurement.Measurement.parameters`, exported as forward-filled csv columns before
-        the data points, the png ignores them
-    :param fileName: target file, ``.csv`` or ``.png``
+        the data points
+    :param fileName: target ``.csv`` file
     """
     done = pyqtSignal(bool)
     # running exports keep themselves alive, destroying a running QThread aborts the process
@@ -133,8 +134,6 @@ class Exporter(QObject):
             file, ext = os.path.splitext(self.fileName)
             if ext == '.csv':
                 self.exportCsv()
-            elif ext == '.png':
-                self.exportPng()
             else:
                 self.info.emit(True, logging.ERROR, f"Export failed: Unsupported file extension '{ext}'.")
                 return
@@ -158,12 +157,6 @@ class Exporter(QObject):
                 self.df.index.name = 'time'
             except Exception:
                 self.df = None
-
-        def exportPng(self):
-            """
-            Exports the data points as png with matplotlib.
-            """
-            plotDataPoints(self.dataPoints).savefig(self.fileName, dpi=300)
 
         def exportCsv(self, sep=','):
             """

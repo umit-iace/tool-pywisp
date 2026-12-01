@@ -266,8 +266,8 @@ class MainGui(QMainWindow):
         self.actStopExperiment.setShortcut(QKeySequence("F6"))
         self.actStopExperiment.triggered.connect(self.stopExperiment)
 
-        self.actExport = QAction("&Export", self)
-        self.actExport.setToolTip("Export data points to a file")
+        self.actExport = QAction("&Export Data", self)
+        self.actExport.setToolTip("Export data points as CSV")
 
         self.visComboBox = QComboBox()
 
