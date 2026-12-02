@@ -17,8 +17,9 @@ if __name__ == '__main__':
     # trajectory
     pw.registerExperimentModule(trajectory.Trajectory)
 
-    # visu
+    # visu, the experiment lists the ones to choose from in the toolbar, the first one is shown
     pw.registerVisualizer(visualization.MplDoublePendulumVisualizer)
+    pw.registerVisualizer(visualization.VtkDoublePendulumVisualizer)
     app = QApplication(sys.argv)
     form = pw.MainGui()
     form.show()

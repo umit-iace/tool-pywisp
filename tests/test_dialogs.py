@@ -339,3 +339,15 @@ def test_export_dialog_parameters(monkeypatch, qtbot):
     assert ExportDialog.getDataPoints([('scalar', [])]) == ([], True)
     monkeypatch.setattr(ExportDialog, 'exec', lambda self: self.paramsCheckBox.click() or QDialog.DialogCode.Accepted)
     assert ExportDialog.getDataPoints([('scalar', [])]) == ([], False)
+
+
+def test_about_dialog(qtbot):
+    from pywisp import __version__
+    from pywisp.widgets.dialogs import AboutDialog, aboutInfo
+    dialog = AboutDialog()
+    qtbot.addWidget(dialog)
+    assert [dialog.tabs.tabText(i) for i in range(dialog.tabs.count())] == ["About", "Libraries", "License"]
+    assert ("Version", __version__) in aboutInfo()
+    text = dialog.infoText()
+    assert f"Version: {__version__}" in text
+    assert "pyqtgraph: " in text

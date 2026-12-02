@@ -32,7 +32,7 @@ def validate(caplog):
 
 def test_valid_experiment_passes_silently(validate):
     exp = {"Name": "A", "Mod": {"gain": 2.0}, "Visu": {"Visu": None},
-           "Config": {"TimerTime": 40, "MovingWindowSize": 10, "MovingWindowEnable": True},
+           "Config": {"RefreshTime": 40, "MovingWindowSize": 10, "MovingWindowEnable": True},
            "Remote": {"W": {"widgetType": "PushButton", "Module": "Mod", "Parameter": "gain", "valueOn": "1"}}}
     valid, messages = validate([exp])
     assert valid == [exp]
@@ -42,19 +42,19 @@ def test_valid_experiment_passes_silently(validate):
 
 
 def test_aliases_are_renamed(validate):
-    exp = {"Name": "A", "Config": {"MovingWindowWidth": 5, "Heartbeat": 100}}
+    exp = {"Name": "A", "Config": {"MovingWindowWidth": 5, "Heartbeat": 100, "TimerTime": 50}}
     valid, messages = validate([exp])
-    assert exp["Config"] == {"MovingWindowSize": 5, "HeartbeatTime": 100}
-    assert len(messages) == 2
+    assert exp["Config"] == {"MovingWindowSize": 5, "HeartbeatTime": 100, "RefreshTime": 50}
+    assert len(messages) == 3
 
 
 def test_unknown_and_invalid_config(validate):
-    exp = {"Name": "A", "Config": {"MovingWindowSise": 5, "TimerTime": "fast"}}
+    exp = {"Name": "A", "Config": {"MovingWindowSise": 5, "RefreshTime": "fast"}}
     valid, messages = validate([exp])
     assert valid == [exp]
     assert exp["Config"] == {"MovingWindowSise": 5}
     assert any("unknown key 'MovingWindowSise'" in m for m in messages)
-    assert any("'TimerTime' must be" in m for m in messages)
+    assert any("'RefreshTime' must be" in m for m in messages)
 
 
 def test_unknown_module_skips_experiment(validate):
@@ -112,7 +112,7 @@ def test_widget_position(validate, position, valid):
 
 
 def test_dump_round_trip(validate):
-    exp = {"Name": "A", "Mod": {"gain": 2.0}, "Config": {"TimerTime": 40},
+    exp = {"Name": "A", "Mod": {"gain": 2.0}, "Config": {"RefreshTime": 40},
            "Remote": {"W": widget(position=[10.0, 20], shortcut="P")}}
     validate([exp])
     # the gui stores the name in the widget config
@@ -120,7 +120,7 @@ def test_dump_round_trip(validate):
 
     text = dumpExperiments([exp])
     loaded = yaml.safe_load(text)
-    assert loaded == [{"Name": "A", "Mod": {"gain": 2.0}, "Config": {"TimerTime": 40},
+    assert loaded == [{"Name": "A", "Mod": {"gain": 2.0}, "Config": {"RefreshTime": 40},
                        "Remote": {"W": dict(widget(position=[10, 20], shortcut="P"))}}]
     # empty optional entries are omitted, the original is not changed
     assert "shortcut-Gp" not in text and "valueReset" not in text

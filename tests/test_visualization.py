@@ -30,12 +30,12 @@ def test_base_class_is_abstract():
     with pytest.raises(TypeError):
         Visualizer()
 
-    class Incomplete(Visualizer):
+    class NoFrames(Visualizer):
         def update(self, dataPoints):
             pass
 
-    with pytest.raises(TypeError):
-        Incomplete()
+    # saving frames is optional
+    assert not NoFrames().canSaveFrames
 
 
 def test_canvas_is_embedded(visu):
@@ -45,51 +45,70 @@ def test_canvas_is_embedded(visu):
 
 
 def test_no_pictures_by_default(visu, tmp_path):
-    visu.setExpName('exp')
+    assert visu.canSaveFrames
     visu.startAnimation()
     visu.update({'y': 1.0})
-    assert visu.fileNameCounter == 0
-    # the directory is only created when pictures are saved
+    assert visu.frameCounter == 0
+    assert not visu.saveAnimation
+    # no directory is ever created
     assert list(tmp_path.iterdir()) == []
 
 
 def test_save_animation(visu, tmp_path):
-    visu.setExpName('my exp/1')
-    visu.checkSaveAnimation(True)
-    picDir = tmp_path / 'ani_my_exp_1'
-    assert visu.picturePath == str(picDir)
-    assert picDir.is_dir()
-
+    visu.framePath = str(tmp_path / 'frames')
+    (tmp_path / 'frames').mkdir()
+    assert visu.saveAnimation
     visu.startAnimation()
     assert re.fullmatch(r"\d{2}_\d{2}_\d{4}_\d{2}_\d{2}_\d{2}_", visu.timeStamp)
     for y in (1.0, 2.0):
         visu.update({'y': y})
-    files = sorted(p.name for p in picDir.iterdir())
+    files = sorted(p.name for p in (tmp_path / 'frames').iterdir())
     assert files == [visu.timeStamp + '0000.png', visu.timeStamp + '0001.png']
-    assert (picDir / files[0]).read_bytes()[:4] == b'\x89PNG'
-    assert visu.fileNameCounter == visu.frameCounter == 2
+    assert (tmp_path / 'frames' / files[0]).read_bytes()[:4] == b'\x89PNG'
+    assert visu.frameCounter == 2
 
     # a new run starts counting again
     visu.startAnimation()
-    assert visu.fileNameCounter == visu.frameCounter == 0
+    assert visu.frameCounter == 0
 
 
-def test_save_without_experiment_name(visu, tmp_path):
-    visu.checkSaveAnimation(True)
+def test_save_frame_hook(tmp_path):
+    class Visu(Visualizer):
+        def __init__(self):
+            super().__init__()
+            self.saved = []
+
+        def update(self, dataPoints):
+            self.saveIfChecked()
+
+        def saveFrame(self, fileName):
+            self.saved.append(fileName)
+
+    visu = Visu()
+    assert visu.canSaveFrames
+    visu.update({})
+    assert visu.saved == []
+    visu.framePath = str(tmp_path)
     visu.startAnimation()
-    visu.update({'y': 1.0})
-    assert visu.picturePath is None
-    assert list(tmp_path.iterdir()) == []
+    visu.update({})
+    assert visu.saved == [str(tmp_path / (visu.timeStamp + '0000.png'))]
 
 
-def test_changing_experiment_changes_directory(visu, tmp_path):
-    visu.setExpName('first')
-    visu.checkSaveAnimation(True)
-    visu.setExpName('second')
-    visu.startAnimation()
-    visu.update({'y': 1.0})
-    assert len(list((tmp_path / 'ani_second').iterdir())) == 1
-    assert list((tmp_path / 'ani_first').iterdir()) == []
+def test_old_save_if_checked_override_does_not_save_frames():
+    class Old(Visualizer):
+        def update(self, dataPoints):
+            self.saveIfChecked()
+
+        def saveIfChecked(self):
+            if self.saveAnimation:
+                raise AssertionError
+
+        def saveFrame(self, fileName):
+            raise AssertionError
+
+    visu = Old()
+    assert not visu.canSaveFrames
+    visu.update({})
 
 
 class TestVtk:
@@ -105,9 +124,6 @@ class TestVtk:
         class Visu(VtkVisualizer):
             def update(self, dataPoints):
                 pass
-
-            def saveIfChecked(self):
-                return False
 
         return Visu
 
@@ -129,6 +145,9 @@ class TestVtk:
         camera.SetPosition(10, 10, 10)
         visu.resetCamera()
         assert camera.GetPosition() == pytest.approx((1, 2, 3))
+
+    def test_saves_frames(self, visu):
+        assert visu.canSaveFrames and visu.widget is None
 
     def test_reset_camera_without_pose(self, visu, renderer):
         assert not visu.canResetView
@@ -190,10 +209,9 @@ def test_blitting_saves_complete_pictures(qtbot, tmp_path):
     visu = BlitVisualizer(widget, QVBoxLayout())
     visu.line.set_linewidth(20)
     visu.line.set_color('red')
-    visu.setExpName('exp')
-    visu.checkSaveAnimation(True)
+    visu.framePath = str(tmp_path)
     visu.startAnimation()
     visu.update({'y': 1.0})
     from matplotlib.image import imread
-    image = imread(next((tmp_path / 'ani_exp').iterdir()))
+    image = imread(next(tmp_path.iterdir()))
     assert ((image[..., 0] > 0.8) & (image[..., 1] < 0.2)).any()

@@ -26,8 +26,8 @@ try:
     from yaml import CSafeLoader as SafeLoader
 except ImportError:
     from yaml import SafeLoader
-from PyQt6.QtCore import QSize, Qt, pyqtSlot, pyqtSignal, QModelIndex, QTimer, QCoreApplication, QLoggingCategory
-from PyQt6.QtGui import QAction, QActionGroup, QBrush, QFontDatabase, QGuiApplication, QIcon, QKeySequence, QPalette, QPixmap
+from PyQt6.QtCore import QSize, Qt, pyqtSlot, pyqtSignal, QModelIndex, QTimer, QCoreApplication, QLoggingCategory, QUrl
+from PyQt6.QtGui import QAction, QActionGroup, QBrush, QDesktopServices, QFontDatabase, QGuiApplication, QIcon, QKeySequence, QPalette, QPixmap
 from PyQt6.QtWidgets import QAbstractItemView, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow, QSizePolicy, QSplashScreen, QStatusBar, QTextEdit, QStyle, QStyleOptionToolButton, QStylePainter, QToolBar, QToolButton, \
     QDockWidget, QTabWidget, QVBoxLayout, QWidget
 from PyQt6.QtWidgets import QMessageBox
@@ -39,7 +39,7 @@ from .session import Session
 from .utils import getResource, setupLogging
 from .widgets.connectionmenu import ConnectionMenu
 from .widgets.common import PlainTextLogger
-from .widgets.dialogs import DataIntDialog
+from .widgets.dialogs import AboutDialog, DataIntDialog
 from .widgets.experimentview import ExperimentView
 from .widgets.remotepanel import RemotePanel
 
@@ -53,6 +53,8 @@ __all__ = ["MainGui"]
 
 #: version of the saved views, views of older versions (e.g. with the data points in the plot area) are not restored
 VIEW_VERSION = 1
+#: online documentation, the root redirects to the newest release
+DOCS_URL = "https://umit-iace.github.io/tool-pywisp/"
 
 
 class _CenteredToolButton(QToolButton):
@@ -112,7 +114,7 @@ class MainGui(QMainWindow):
         QCoreApplication.setApplicationName(__package__)
 
         # general config parameters
-        self.config = {'TimerTime': 40, # [] = ms
+        self.config = {'RefreshTime': 40, # [] = ms
                        'HeartbeatTime': 0,
                        }
         self.configDefaults = self.config.copy()
@@ -322,7 +324,7 @@ class MainGui(QMainWindow):
 
         # menu bar
         fileMenu = self.menuBar().addMenu("&File")
-        self.actOpenExperiments = fileMenu.addAction("&Open experiments ...", QKeySequence.StandardKey.Open,
+        self.actOpenExperiments = fileMenu.addAction("&Open experiments", QKeySequence.StandardKey.Open,
                                                      self.openExperimentsDialog)
         # the module instances must not change during a measurement
         self.session.stateChanged.connect(lambda state: self.actOpenExperiments.setEnabled(state == Session.IDLE))
@@ -351,7 +353,6 @@ class MainGui(QMainWindow):
             self._themeActions.addAction(act)
         self.actToggleTheme = QAction("Toggle &dark mode", self)
         self.actToggleTheme.triggered.connect(self.toggleTheme)
-        self.viewMenu.addAction(self.actToggleTheme)
 
         self.gamepad = None
         self.selectedGamepadId = None
@@ -359,21 +360,30 @@ class MainGui(QMainWindow):
         ### options
         self.optMenu = self.menuBar().addMenu('&Options')
         # timer
-        self.actTimerTime = QAction("&Timer time", self)
-        self.optMenu.addAction(self.actTimerTime)
-        self.actTimerTime.triggered.connect(self.setTimerTime)
+        self.actRefreshTime = QAction("&Set refresh time", self)
+        self.optMenu.addAction(self.actRefreshTime)
+        self.actRefreshTime.triggered.connect(self.setRefreshTime)
         # select gamepad
+        self.optMenu.addSeparator()
         self.gamepadMenu = self.optMenu.addMenu('&Select Gamepad')
         self.gamepadMenu.aboutToShow.connect(lambda: self.detectGamepads())
         # animation
+        # only shown if the visualizer saves frames
         self.actSaveAnimation = QAction("&Save Animation", self, checkable=True)
+        self.actSaveAnimation.setVisible(False)
+        self.actSaveAnimation.toggled.connect(self._onSaveAnimationToggled)
+        self._framePath = None
+        self.optMenu.addSeparator()
         self.optMenu.addAction(self.actSaveAnimation)
         # only shown for a vtk animation
         self.actResetCamera = QAction("&Reset Camera", self)
+        self.optMenu.addSeparator()
         self.optMenu.addAction(self.actResetCamera)
         self.actResetCamera.triggered.connect(self.resetCamera)
         self.optMenu.aboutToShow.connect(
             lambda: self.actResetCamera.setVisible(isinstance(self.visualizer, VtkVisualizer)))
+        # the visualizer may also have been disabled after an error
+        self.optMenu.aboutToShow.connect(self._updateSaveAnimation)
 
         # experiment
         self.expMenu = self.menuBar().addMenu('&Experiment')
@@ -384,27 +394,37 @@ class MainGui(QMainWindow):
         self.expMenu.addSeparator()
         self.actConnect = QAction('&Connect', self)
         self.actConnect.setShortcut(QKeySequence("F9"))
-        self.expMenu.addAction(self.actConnect)
         self.actConnect.triggered.connect(self.connectRig)
 
         self.actDisconnect = QAction('&Disconnect', self)
         self.actDisconnect.setEnabled(False)
         self.actDisconnect.setShortcut(QKeySequence("F10"))
-        self.actSendParameter = QAction('&Send all parameter', self)
+        self.actSendParameter = QAction('&Send all parameters', self)
         self.actSendParameter.setEnabled(False)
         self.actSendParameter.setShortcut(QKeySequence("F7"))
-        self.expMenu.addAction(self.actSendParameter)
         self.actSendParameter.triggered.connect(self.sendParameter)
-        self.actSendChangedParameter = QAction('&Send changed parameter', self)
+        self.actSendChangedParameter = QAction('&Send changed parameters', self)
         self.actSendChangedParameter.setEnabled(False)
         self.actSendChangedParameter.setShortcut(QKeySequence("F8"))
-        self.expMenu.addAction(self.actSendChangedParameter)
         self.actSendChangedParameter.triggered.connect(self.sendChangedParameter)
+
+        self.expMenu.addAction(self.actConnect)
         self.expMenu.addAction(self.actDisconnect)
         self.actDisconnect.triggered.connect(self.disconnectRig)
         self.expMenu.addSeparator()
         self.expMenu.addAction(self.actStartExperiment)
         self.expMenu.addAction(self.actStopExperiment)
+        self.expMenu.addSeparator()
+        self.expMenu.addAction(self.actSendParameter)
+        self.expMenu.addAction(self.actSendChangedParameter)
+        self.expMenu.addSeparator()
+        self.expMenu.addAction(self.actExport)
+
+        # help
+        helpMenu = self.menuBar().addMenu('&Help')
+        helpMenu.addAction("&Help", lambda: QDesktopServices.openUrl(QUrl(DOCS_URL)))
+        helpMenu.addSeparator()
+        helpMenu.addAction("&About PyWisp", lambda: AboutDialog(self).exec())
 
         # toolbar
         self.toolbarExp = QToolBar("Experiment")
@@ -562,17 +582,17 @@ class MainGui(QMainWindow):
         """ (re-)connect all remote widgets to the current gamepad """
         self.remotePanel.setGamepad(self.gamepad)
 
-    def setTimerTime(self):
+    def setRefreshTime(self):
         """
-        Sets the timer time in settings with a dialog.
+        Sets the refresh time of the plots with a dialog.
         """
         # plot updates are capped at 25 fps, see startExperiment
-        timerTime, ok = DataIntDialog.getData(parent=self, title="Timer Time", min=40, max=10000, unit='ms',
-                                              current=self.config['TimerTime'])
-        if ok and timerTime:
-            timerTime = int(timerTime)
-            self.config['TimerTime'] = timerTime
-            self._logger.info(f"Set timer time to {timerTime}")
+        refreshTime, ok = DataIntDialog.getData(parent=self, title="Refresh Time", min=40, max=10000, unit='ms',
+                                              current=self.config['RefreshTime'])
+        if ok and refreshTime:
+            refreshTime = int(refreshTime)
+            self.config['RefreshTime'] = refreshTime
+            self._logger.info(f"Set refresh time to {refreshTime}")
 
     def updateCoordInfo(self, coords):
         """ shows the mouse position ``(x, y)`` in a plot in the status bar, ``None`` clears it """
@@ -632,7 +652,6 @@ class MainGui(QMainWindow):
 
     def _onMeasurementStarted(self, measurement):
         if self.visualizer is not None:
-            self.visualizer.setExpName(self._currentExperimentName)
             self.visualizer.startAnimation()
 
         self.actSendParameter.setDisabled(False)
@@ -645,7 +664,7 @@ class MainGui(QMainWindow):
         self.copyLastMeas(item)
 
         # cap the plot updates at 25 fps
-        timeout = max(int(self.config['TimerTime']), 40)
+        timeout = max(int(self.config['RefreshTime']), 40)
         self.timer.start(timeout)
         self.guiStartTime = time.time()
         self.guiTimer.start(1000)
@@ -841,6 +860,9 @@ class MainGui(QMainWindow):
 
     def setVisualizer(self, vis):
         if issubclass(vis, MplVisualizer):
+            # the vtk widget stays in the layout to keep its OpenGL context, see visualizerChanged
+            if self.vtkWidget is not None:
+                self.vtkWidget.hide()
             self.visualizer = vis(self.animationWidget,
                                   self.animationLayout)
             self.animationDock.setWidget(self.animationWidget)
@@ -852,6 +874,7 @@ class MainGui(QMainWindow):
                     self.vtkWidget = QVtkOpenGLWidget(self.animationFrame)
                 if self.animationLayout.indexOf(self.vtkWidget) == -1:
                     self.animationLayout.addWidget(self.vtkWidget)
+                self.vtkWidget.show()
                 self.animationFrame.setLayout(self.animationLayout)
                 self.animationDock.setWidget(self.animationFrame)
                 renderWindow = self.vtkWidget.GetRenderWindow()
@@ -860,6 +883,7 @@ class MainGui(QMainWindow):
                 self.vtkRenderer = vtkRenderer()
                 self.vtkWidget.GetRenderWindow().AddRenderer(self.vtkRenderer)
                 self.visualizer = vis(self.vtkRenderer)
+                self.visualizer.widget = self.vtkWidget
                 self.vtkWidget.update()
             else:
                 self._logger.warning("visualizer depends on vtk which is "
@@ -869,14 +893,28 @@ class MainGui(QMainWindow):
             return
         self._logger.info(f"loading visualizer '{vis.__name__}'")
 
-        self.visualizer.checkSaveAnimation(self.actSaveAnimation.isChecked())
-        try:
-            self.actSaveAnimation.toggled.disconnect()
-        except TypeError:
-            # no visualizer connected yet
-            pass
-        self.actSaveAnimation.toggled.connect(self.visualizer.checkSaveAnimation)
+        self._updateSaveAnimation()
         self.visualizer.updateTheme()
+
+    def _updateSaveAnimation(self):
+        """ shows Save Animation only if the visualizer saves frames, it keeps saving into the chosen folder """
+        canSave = self.visualizer is not None and bool(self.visualizer.canSaveFrames)
+        self.actSaveAnimation.setVisible(canSave)
+        if not canSave:
+            self.actSaveAnimation.setChecked(False)
+        elif self.actSaveAnimation.isChecked():
+            self.visualizer.framePath = self._framePath
+
+    def _onSaveAnimationToggled(self, checked):
+        path = None
+        if checked:
+            path = QFileDialog.getExistingDirectory(self, "Save animation frames to", self._framePath or os.getcwd())
+            if not path:
+                self.actSaveAnimation.setChecked(False)
+                return
+        self._framePath = path
+        if self.visualizer is not None:
+            self.visualizer.framePath = path
 
     @pyqtSlot(QListWidgetItem)
     def experimentDoubleClicked(self, item):

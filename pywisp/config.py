@@ -27,7 +27,7 @@ def _isNumber(value):
 
 # allowed keys of the Config section and a check for their values
 CONFIG_KEYS = {
-    'TimerTime': (lambda v: _isNumber(v) and v > 0, "a positive number (ms)"),
+    'RefreshTime': (lambda v: _isNumber(v) and v > 0, "a positive number (ms)"),
     'HeartbeatTime': (lambda v: _isNumber(v) and v >= 0, "a non-negative number (ms)"),
     'MovingWindowEnable': (lambda v: isinstance(v, bool), "True or False"),
     'MovingWindowSize': (lambda v: _isNumber(v) and v > 0, "a positive number (s)"),
@@ -38,6 +38,7 @@ CONFIG_KEYS = {
 # deprecated or misspelled keys of the Config section and their current name
 CONFIG_ALIASES = {
     'Heartbeat': 'HeartbeatTime',
+    'TimerTime': 'RefreshTime',
     'MovingWindowWidth': 'MovingWindowSize',
 }
 

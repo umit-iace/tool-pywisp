@@ -6,7 +6,6 @@ from abc import ABCMeta, abstractmethod
 from PyQt6.QtGui import QPalette
 from PyQt6.QtWidgets import QApplication
 
-from .utils import createDir
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.figure import Figure
 
@@ -50,7 +49,7 @@ if vtk is not None:
             self._renderWindow.SetFrameBlitModeToBlitToCurrent()
             self._renderWindow.SetReadyForRendering(False)
             self._renderWindow.SetMultiSamples(0)
-            self._renderWindow.AddObserver("WindowMakeCurrentEvent", lambda *args: self.makeCurrent())
+            self._renderWindow.AddObserver("WindowMakeCurrentEvent", lambda *args: self._makeCurrent())
             self._renderWindow.AddObserver("CursorChangedEvent", lambda *args: QTimer.singleShot(0, self._setCursor))
 
             self._interactor = vtk.vtkGenericRenderWindowInteractor()
@@ -67,6 +66,13 @@ if vtk is not None:
             self._wheelDelta = 0
             self.setMouseTracking(True)
             self.setFocusPolicy(Qt.FocusPolicy.WheelFocus)
+
+        def _makeCurrent(self):
+            self.makeCurrent()
+            # makeCurrent also binds the framebuffer of the widget, behind the back of vtk: with its cached binding
+            # vtk would set up its own framebuffer in the one of the widget and draw nothing until the next resize
+            if self.isValid():
+                self._renderWindow.GetState().ResetFramebufferBindings()
 
         def GetRenderWindow(self):
             return self._renderWindow
@@ -190,37 +196,45 @@ class Visualizer(metaclass=ABCMeta):
     """
     def __init__(self):
         self.frameCounter = 0
-        self.fileNameCounter = 0
         self.timeStamp = ''
-        self.picturePath = None
-        self.expName = None
-        self.saveAnimation = False
+        # folder the frames are saved to, set by the gui from Options > Save Animation, None: not saving
+        self.framePath = None
 
-    def checkSaveAnimation(self, state):
-        self.saveAnimation = state
-        if state:
-            self._preparePicturePath()
+    @property
+    def canSaveFrames(self):
+        """
+        True if the visualizer saves frames, i.e. it implements :meth:`saveFrame`. A subclass that still overrides
+        :meth:`saveIfChecked` (the old api) does not, Options > Save Animation is hidden for it.
+        """
+        cls = type(self)
+        return cls.saveFrame is not Visualizer.saveFrame and cls.saveIfChecked is Visualizer.saveIfChecked
+
+    @property
+    def saveAnimation(self):
+        """ True while frames are saved, kept for old visualizers """
+        return self.framePath is not None
 
     def startAnimation(self):
+        """ called at the start of every measurement, the frames of a measurement share a time stamp """
         self.frameCounter = 0
-        self.fileNameCounter = 0
         self.timeStamp = time.strftime("%d_%m_%Y_%H_%M_%S") + '_'
-        if self.saveAnimation:
-            self._preparePicturePath()
 
-    def setExpName(self, name):
-        self.expName = name
-        self.picturePath = None
+    def saveFrame(self, fileName):
+        """
+        Optional hook, saves the current frame as png to `fileName`. Implement it to support Options > Save
+        Animation and call :meth:`saveIfChecked` after drawing in :meth:`update`.
+        """
+        raise NotImplementedError
 
-    def _preparePicturePath(self):
-        # only create the directory if pictures are actually saved
-        if self.picturePath is None and self.expName is not None:
-            safeName = "".join(c if c.isalnum() or c in "-_." else "_" for c in self.expName)
-            self.picturePath = createDir('ani_' + safeName)
-
-    @abstractmethod
-    def saveIfChecked(self) -> bool:
-        pass
+    def saveIfChecked(self):
+        """
+        Saves the current frame with :meth:`saveFrame` as ``<folder>/<time stamp>_<NNNN>.png`` if Options > Save
+        Animation is checked. Call it at the end of :meth:`update`, after drawing.
+        """
+        if self.framePath is None or not self.canSaveFrames:
+            return
+        self.saveFrame(os.path.join(self.framePath, f"{self.timeStamp}{self.frameCounter:04d}.png"))
+        self.frameCounter += 1
 
     def updateTheme(self):  # noqa: B027, an optional hook
         """
@@ -250,6 +264,10 @@ class VtkVisualizer(Visualizer):
 
         assert isinstance(renderer, vtk.vtkRenderer)
         self.ren = renderer
+        # an opaque background, otherwise saved frames are transparent there
+        self.ren.SetBackgroundAlpha(1)
+        # the QVtkOpenGLWidget showing the renderer, set by the gui, needed to save frames
+        self.widget = None
 
         self.canResetView = False
         self.position = None
@@ -291,6 +309,10 @@ class VtkVisualizer(Visualizer):
         self.clippingRange = camera.GetClippingRange()
 
         self.canResetView = True
+
+    def saveFrame(self, fileName):
+        """ renders the scene into the framebuffer of the widget and saves it, vtk renders only in its paintGL """
+        self.widget.grabFramebuffer().save(fileName)
 
 
 class MplVisualizer(Visualizer):
@@ -370,12 +392,6 @@ class MplVisualizer(Visualizer):
         self.axes.title.set_color(fg)
         self.canvas.draw_idle()
 
-    def saveIfChecked(self):
-        """
-        Must be called after self.draw() (or self.canvas.draw_idle()) in implementation.
-        """
-        if self.saveAnimation and self.picturePath is not None:
-            fileName = self.picturePath + os.path.sep + self.timeStamp + "%04d" % self.fileNameCounter + '.png'
-            self.fig.savefig(fileName, format='png', dpi=self.dpi)
-            self.fileNameCounter += 1
-            self.frameCounter += 1
+    def saveFrame(self, fileName):
+        """ saves the figure, the visualizer has to draw it before, see :meth:`saveIfChecked` """
+        self.fig.savefig(fileName, format='png', dpi=self.dpi)

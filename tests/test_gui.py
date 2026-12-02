@@ -3,9 +3,13 @@ import struct
 from collections import OrderedDict
 from unittest import mock
 
+import json
 import logging
 import os
+import shutil
 import stat
+import subprocess
+import sys
 import textwrap
 from types import SimpleNamespace
 
@@ -2227,6 +2231,142 @@ def test_vtk_animation_renders_into_qt_widget(qtbot, cleanRegistry, tmp_path):
     assert list(widget.GetRenderWindow().GetRenderers()) == [form.vtkRenderer]
 
 
+def test_vtk_animation_saves_frames(qtbot, cleanRegistry, tmp_path, monkeypatch):
+    vtk = pytest.importorskip("vtk")
+
+    class VtkVis(pw.VtkVisualizer):
+        def __init__(self, renderer):
+            super().__init__(renderer)
+            source = vtk.vtkSphereSource()
+            mapper = vtk.vtkPolyDataMapper()
+            mapper.SetInputConnection(source.GetOutputPort())
+            actor = vtk.vtkActor()
+            actor.SetMapper(mapper)
+            renderer.AddActor(actor)
+            renderer.ResetCamera()
+
+        def update(self, dataPoints):
+            self.saveIfChecked()
+
+    pw.registerConnection(DummyConnection)
+    pw.registerExperimentModule(Dummy)
+    pw.registerVisualizer(VtkVis)
+    (tmp_path / "default.sreg").write_text(SREG.replace("  Remote:\n", "  Visu: [VtkVis]\n  Remote:\n"))
+    form = pw.MainGui()
+    qtbot.addWidget(form)
+    form.show()
+    qtbot.waitUntil(lambda: form.vtkRenderer.GetSize()[0] > 0)
+    assert form.visualizer.widget is form.vtkWidget
+    form.optMenu.aboutToShow.emit()
+    assert form.actSaveAnimation.isVisible()
+
+    folder = tmp_path / "frames"
+    folder.mkdir()
+    monkeypatch.setattr(QFileDialog, "getExistingDirectory", lambda *args: str(folder))
+    form.actSaveAnimation.setChecked(True)
+    form.visualizer.startAnimation()
+    form.visualizer.update({})
+    files = list(folder.iterdir())
+    assert [f.name for f in files] == [form.visualizer.timeStamp + "0000.png"]
+    # no OpenGL on the offscreen platform, test_vtk_animation_frame_content checks the content
+    assert files[0].read_bytes()[:4] == b'\x89PNG'
+
+    # the vtk widget stays in the layout for its OpenGL context, but not beside a matplotlib animation
+    form.setVisualizer(DummyVisualizer)
+    assert form.vtkWidget.isHidden()
+    form.setVisualizer(VtkVis)
+    assert not form.vtkWidget.isHidden()
+
+
+VTK_RENDER_CHECK = """
+import json, os, time
+import numpy as np
+import vtk
+from PyQt6.QtCore import QSettings
+from PyQt6.QtGui import QImage
+from PyQt6.QtWidgets import QApplication
+import pywisp as pw
+
+QSettings.setDefaultFormat(QSettings.Format.IniFormat)
+QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, os.path.join(os.getcwd(), "settings"))
+
+
+class MplVis(pw.MplVisualizer):
+    def update(self, dataPoints):
+        pass
+
+
+class VtkVis(pw.VtkVisualizer):
+    def __init__(self, renderer):
+        super().__init__(renderer)
+        source = vtk.vtkSphereSource()
+        mapper = vtk.vtkPolyDataMapper()
+        mapper.SetInputConnection(source.GetOutputPort())
+        actor = vtk.vtkActor()
+        actor.SetMapper(mapper)
+        actor.GetProperty().SetColor(1, 0, 0)
+        actor.GetProperty().SetAmbient(1)
+        actor.GetProperty().SetDiffuse(0)
+        renderer.AddActor(actor)
+        renderer.ResetCamera()
+
+    def updateTheme(self):
+        self.ren.SetBackground(0, 0, 1)
+
+    def update(self, dataPoints):
+        self.saveIfChecked()
+
+
+def wait(cond, timeout=10):
+    end = time.monotonic() + timeout
+    while not cond():
+        assert time.monotonic() < end
+        app.processEvents()
+        time.sleep(0.01)
+
+
+app = QApplication([])
+pw.registerVisualizer(MplVis)
+pw.registerVisualizer(VtkVis)
+with open("default.sreg", "w") as f:
+    f.write("- Name: Exp\\n  Visu: [MplVis, VtkVis]\\n")
+form = pw.MainGui()
+form.show()
+# the first vtk visualizer in an already shown window, after the matplotlib one
+wait(lambda: isinstance(form.visualizer, MplVis) and form.windowHandle().isExposed())
+form.visComboBox.setCurrentIndex(form.visComboBox.findText("VtkVis"))
+wait(lambda: form.vtkRenderer.GetSize()[0] > 0)
+for _ in range(20):
+    app.processEvents()
+    time.sleep(0.01)
+form.visualizer.framePath = os.getcwd()
+form.visualizer.startAnimation()
+form.visualizer.update({})
+image = QImage(os.path.join(os.getcwd(), form.visualizer.timeStamp + "0000.png"))
+image = image.convertToFormat(QImage.Format.Format_RGB888)
+bits = image.constBits()
+bits.setsize(image.sizeInBytes())
+pixels = np.frombuffer(bits, np.uint8).reshape(image.height(), image.bytesPerLine())[:, :3 * image.width()]
+pixels = pixels.reshape(image.height(), image.width(), 3)
+print(json.dumps([pixels[2, 2].tolist(), pixels[image.height() // 2, image.width() // 2].tolist()]))
+"""
+
+
+def test_vtk_animation_frame_content(tmp_path):
+    """ the saved frame shows the scene, also for the first vtk visualizer after a matplotlib one """
+    pytest.importorskip("vtk")
+    if shutil.which("xvfb-run") is None:
+        pytest.skip("needs xvfb-run: Qt has no OpenGL on the offscreen platform the other tests use")
+    env = dict(os.environ, QT_QPA_PLATFORM="xcb")
+    res = subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1400x900x24", sys.executable, "-c", VTK_RENDER_CHECK],
+                         cwd=tmp_path, env=env, capture_output=True, text=True, timeout=120)
+    assert res.returncode == 0, res.stderr[-3000:]
+    corner, center = json.loads(res.stdout.splitlines()[-1])
+    # background and sphere in their colors, not an empty or garbage picture
+    assert corner == [0, 0, 255]
+    assert center == [255, 0, 0]
+
+
 def test_reset_camera_only_for_vtk_animation(gui, qtbot):
     gui.optMenu.aboutToShow.emit()
     assert not gui.actResetCamera.isVisible()
@@ -2238,6 +2378,87 @@ def test_reset_camera_only_for_vtk_animation(gui, qtbot):
     gui.actResetCamera.trigger()
     gui.visualizer.resetCamera.assert_called_once()
     gui.vtkWidget.update.assert_called_once()
+
+
+class FrameVisualizer(pw.MplVisualizer):
+    """ records the frames instead of writing them """
+    def __init__(self, qWidget, qLayout):
+        super().__init__(qWidget, qLayout)
+        self.saved = []
+
+    def update(self, dataPoints):
+        self.saveIfChecked()
+
+    def saveFrame(self, fileName):
+        self.saved.append(fileName)
+
+
+class OldVisualizer(pw.MplVisualizer):
+    """ overrides saveIfChecked like visualizers of the old api """
+    def update(self, dataPoints):
+        self.saveIfChecked()
+
+    def saveIfChecked(self):
+        pass
+
+
+def test_save_animation_only_for_visualizers_saving_frames(gui):
+    gui.setVisualizer(OldVisualizer)
+    assert not gui.actSaveAnimation.isVisible()
+    gui.setVisualizer(FrameVisualizer)
+    assert gui.actSaveAnimation.isVisible()
+    # a disabled visualizer saves nothing
+    gui.visualizer = None
+    gui.optMenu.aboutToShow.emit()
+    assert not gui.actSaveAnimation.isVisible()
+
+
+def test_save_animation_into_chosen_folder(gui, tmp_path, monkeypatch):
+    folder = tmp_path / "frames"
+    folder.mkdir()
+    monkeypatch.setattr(QFileDialog, "getExistingDirectory", lambda *args: str(folder))
+    gui.setVisualizer(FrameVisualizer)
+    gui.actSaveAnimation.setChecked(True)
+    gui.visualizer.startAnimation()
+    gui.visualizer.update({})
+    gui.visualizer.update({})
+    stamp = gui.visualizer.timeStamp
+    assert gui.visualizer.saved == [str(folder / f"{stamp}0000.png"), str(folder / f"{stamp}0001.png")]
+
+    # a new visualizer instance keeps saving into the folder
+    gui.setVisualizer(FrameVisualizer)
+    assert gui.actSaveAnimation.isChecked() and gui.visualizer.framePath == str(folder)
+    # a visualizer without saveFrame stops saving
+    gui.setVisualizer(OldVisualizer)
+    assert not gui.actSaveAnimation.isChecked() and gui.visualizer.framePath is None
+
+    # unchecking stops saving
+    gui.setVisualizer(FrameVisualizer)
+    gui.actSaveAnimation.setChecked(True)
+    gui.actSaveAnimation.setChecked(False)
+    gui.visualizer.update({})
+    assert gui.visualizer.saved == [] and gui.visualizer.framePath is None
+
+
+def test_save_animation_cancelled(gui, monkeypatch):
+    monkeypatch.setattr(QFileDialog, "getExistingDirectory", lambda *args: "")
+    gui.setVisualizer(FrameVisualizer)
+    gui.actSaveAnimation.setChecked(True)
+    assert not gui.actSaveAnimation.isChecked()
+    assert gui.visualizer.framePath is None
+
+
+def test_no_directory_without_saving(gui, tmp_path):
+    class SavingVisualizer(pw.MplVisualizer):
+        def update(self, dataPoints):
+            self.draw()
+            self.saveIfChecked()
+
+    before = sorted(tmp_path.iterdir())
+    gui.setVisualizer(SavingVisualizer)
+    gui.visualizer.startAnimation()
+    gui.visualizer.update({})
+    assert sorted(tmp_path.iterdir()) == before
 
 
 def test_add_tab_appends_at_the_end_of_its_group(visuGui, qtbot):
@@ -2306,3 +2527,16 @@ def test_parameters_are_plotted(gui, sent, tmp_path):
     treeItem(pm, 'Dummy.gain').setCheckState(0, Qt.CheckState.Checked)
     x, y = pm.plotCharts[pm.currentPlot].plotCurves['Dummy.gain'].getData()
     assert list(x) == [0.0, 2.0, 2.0, 3.0] and list(y) == [2.0, 2.0, 3.0, 3.0]
+
+
+def test_help_menu_and_export_in_experiment_menu(gui, monkeypatch):
+    from pywisp.gui import DOCS_URL
+    menus = {act.text(): act.menu() for act in gui.menuBar().actions()}
+    assert menus["&Experiment"].actions()[-1] is gui.actExport
+    assert menus["&Experiment"].actions()[-2].isSeparator()
+    helpActions = menus["&Help"].actions()
+    assert [act.text() for act in helpActions] == ["&Help", "", "&About PyWisp"]
+    opened = []
+    monkeypatch.setattr("pywisp.gui.QDesktopServices.openUrl", lambda url: opened.append(url.toString()))
+    helpActions[0].trigger()
+    assert opened == [DOCS_URL]

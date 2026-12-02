@@ -483,6 +483,8 @@ class ExperimentInteractor(QObject):
         self.lastSent = {}
         for mod, name, settings in self.activeModules():
 
+            # remembered, so a later send of the changed parameters does not send them again
+            self.modSets[name] = cp.copy(settings)
             self._collectSent(mod, name, settings, data)
 
         for _data in data:

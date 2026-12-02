@@ -63,6 +63,15 @@ Simulation
   CSV export writes them as columns ``Module.setting`` (e.g. ``DoublePendulum.Config``) after ``time``.
   ``tests/test_example_generic.py`` checks this over UDP and TCP.
 
+* Animation
+
+  ``visu/visualization.py`` draws the cart with the double pendulum twice: ``MplDoublePendulumVisualizer`` with
+  matplotlib and ``VtkDoublePendulumVisualizer`` with vtk, with the same data point ``state`` and geometry
+  (``data/settings.py``). Both are registered in ``visu/main.py`` and listed in the ``Visu`` section of
+  ``visu/default.sreg``, choose one in the drop-down of the toolbar. ``Options`` → ``Save Animation`` asks for a
+  folder and saves every frame there as png (``<start time>_<NNNN>.png``) until it is unchecked. Both visualizers
+  call ``self.saveIfChecked()`` at the end of ``update``, the base classes implement ``saveFrame``.
+
 * Log messages of the rig
 
   ``Model::init`` (``inc/model.h``) enables the log frames with

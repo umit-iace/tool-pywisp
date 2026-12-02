@@ -376,6 +376,14 @@ def test_last_sent_holds_the_sent_settings(interactor):
     assert set(interactor.lastSent) == {'Counter', 'Echo'}
 
 
+def test_send_all_counts_as_sent_for_changed(interactor):
+    interactor.setExperiment({'Name': 'a', 'Echo': {'gain': 2.0}, 'Counter': {}})
+    start(interactor)
+    interactor.setParameter('Counter', 'step', 2)
+    interactor.sendParameterExperiment()
+    assert interactor.sendChangedParameterExperiment() is None
+
+
 def test_confirm_settings_reports_changes(interactor):
     interactor.setExperiment({'Name': 'a', 'Echo': {'gain': 2.0}})
     assert interactor.rigSettings is None

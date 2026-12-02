@@ -138,6 +138,22 @@ switches between the last used light and dark theme. The axes of a
 colors override :func:`~pywisp.visualization.Visualizer.updateTheme`, it is called after loading the
 visualizer and after every switch.
 
+``Options`` → ``Save Animation`` saves every frame of the animation as png into a folder chosen when checking it,
+named ``<start time>_<NNNN>.png``. Unchecking stops saving. The item is only shown if the visualizer implements
+:func:`~pywisp.visualization.Visualizer.saveFrame` (``MplVisualizer`` saves its figure, ``VtkVisualizer`` the
+rendered scene), and the visualizer has to call :func:`~pywisp.visualization.Visualizer.saveIfChecked` at the end of
+:func:`~pywisp.visualization.Visualizer.update`, after drawing:
+
+.. code-block:: python
+
+    def update(self, dataPoints):
+        ...
+        self.draw()
+        self.saveIfChecked()
+
+A visualizer that still overrides ``saveIfChecked`` itself (formerly required for vtk visualizers) is treated as not
+saving frames, remove the override and implement ``saveFrame(fileName)`` instead.
+
 For detailed information see the :ref:`chapter_examples` section.
 
 Remote Widgets
@@ -242,7 +258,7 @@ Plot Configuration
 
 Additionally, the plot and visualization have some configuration parameters. These are:
 
-* TimerTime: Update interval of the visualization/plot data
+* RefreshTime: Update interval of the visualization/plot data
 * MovingWindow: Moving Window of the plot visualization
 
 They can be set interactively by right-clicking the plot in the GUI and in the Config menu.
@@ -250,7 +266,7 @@ To save the configuration the ``default.sreg`` ``Config`` section can be extende
 
 .. code-block:: yaml
 
-    TimerTime:           <time in ms>
+    RefreshTime:         <time in ms>
     MovingWindowSize:    <time in s>
     MovingWindowEnable:  <True..enable moving window, False..disable moving window>
     downsamplingMethod:  <peak, mean, subsample or off>
@@ -311,7 +327,7 @@ Below an example configuration with two experiments is presented:
         MplExampleVisualizer:
 
       Config:
-        TimerTime: 40  # [] = ms, update interval of the GUI plots
+        RefreshTime: 40  # [] = ms, update interval of the GUI plots
         MovingWindowSize: 5  # [] = s
         MovingWindowEnable: True
 

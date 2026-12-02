@@ -2,17 +2,21 @@
 """
 Dialogs for settings and the configuration of remote widgets.
 """
-from PyQt6.QtCore import Qt, QRegularExpression
-from PyQt6.QtGui import QIcon, QIntValidator, QKeySequence, QRegularExpressionValidator
+import importlib.metadata
+import platform
+import re
+
+from PyQt6.QtCore import PYQT_VERSION_STR, QT_VERSION_STR, Qt, QRegularExpression
+from PyQt6.QtGui import QGuiApplication, QIcon, QIntValidator, QKeySequence, QPixmap, QRegularExpressionValidator
 import serial.tools.list_ports
 from PyQt6.QtWidgets import QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QLabel, QLayout, \
-    QLineEdit, QPushButton, QSizePolicy, QStackedWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
+    QLineEdit, QPushButton, QSizePolicy, QStackedWidget, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
 
 from ..connection import SerialConnection, SocketConnection
 from ..utils import getResource
 from .remote import REMOTE_WIDGETS
 
-__all__ = ["ConnectionSettingsDialog", "DataIntDialog", "DataTcpIpDialog", "ExportDialog", "RemoteWidgetEdit", "ShortcutCreator"]
+__all__ = ["AboutDialog", "ConnectionSettingsDialog", "DataIntDialog", "DataTcpIpDialog", "ExportDialog", "RemoteWidgetEdit", "ShortcutCreator"]
 
 
 IP_RANGE = "(?:[0-1]?[0-9]?[0-9]|2[0-4][0-9]|25[0-5])"
@@ -556,3 +560,113 @@ class ShortcutCreator(QLineEdit):
     def setText(self, text):
         self.keySequence = text
         super(ShortcutCreator, self).setText(text)
+
+
+def _metadata():
+    try:
+        return importlib.metadata.metadata("pywisp")
+    except importlib.metadata.PackageNotFoundError:
+        # running from a source tree that is not installed
+        return None
+
+
+def aboutInfo():
+    """ version and system information for :class:`AboutDialog` as ``[(label, value)]`` """
+    from .. import TOOL_LIBS_VERSION, __version__
+    try:
+        system = platform.freedesktop_os_release()["PRETTY_NAME"]
+    except (OSError, AttributeError, KeyError):
+        system = platform.platform(terse=True)
+    return [
+        ("Version", __version__),
+        ("tool-libs", TOOL_LIBS_VERSION),
+        ("Python", platform.python_version()),
+        ("Qt", QT_VERSION_STR),
+        ("PyQt", PYQT_VERSION_STR),
+        ("Operating system", system),
+        ("Architecture", platform.machine()),
+    ]
+
+
+def libraryVersions():
+    """ installed versions of the dependencies of pywisp as ``[(name, version)]`` """
+    meta = _metadata()
+    names = [re.split(r"[<>=!~;\[ ]", req)[0] for req in (meta.get_all("Requires-Dist") or [])
+             if "extra ==" not in req] if meta else []
+    versions = []
+    for name in names:
+        try:
+            versions.append((name, importlib.metadata.version(name)))
+        except importlib.metadata.PackageNotFoundError:
+            versions.append((name, "not installed"))
+    return versions
+
+
+class AboutDialog(QDialog):
+    """ About dialog with logo, version and system information, the libraries and the license """
+
+    def __init__(self, parent=None):
+        from .. import __version__
+        super().__init__(parent)
+        self.setWindowTitle("About PyWisp")
+        self.setWindowIcon(QIcon(getResource("icon.svg")))
+        layout = QVBoxLayout(self)
+        self.tabs = QTabWidget(self)
+        layout.addWidget(self.tabs)
+
+        about = QWidget()
+        aboutLayout = QVBoxLayout(about)
+        banner = QHBoxLayout()
+        banner.addStretch()
+        logo = QLabel()
+        logo.setPixmap(QPixmap(getResource("icon128.png")))
+        banner.addWidget(logo)
+        title = QLabel(f"<span style='font-size:32pt; font-weight:bold'>PyWisp</span><br>version {__version__}")
+        banner.addWidget(title)
+        banner.addStretch()
+        aboutLayout.addLayout(banner)
+        meta = _metadata()
+        authors = ", ".join(name.strip() for name in re.findall(r"([^,<]+?)\s*<", meta.get("Author-email") or "")) if meta else ""
+        copyright = QLabel(f"PyWisp (C) {authors or 'UMIT TIROL'}")
+        copyright.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        aboutLayout.addWidget(copyright)
+        aboutLayout.addLayout(self._infoForm(aboutInfo()))
+        copyButton = QPushButton("Copy to clipboard")
+        copyButton.clicked.connect(lambda: QGuiApplication.clipboard().setText(self.infoText()))
+        aboutLayout.addWidget(copyButton, alignment=Qt.AlignmentFlag.AlignLeft)
+        aboutLayout.addStretch()
+        self.tabs.addTab(about, "About")
+
+        libraries = QWidget()
+        libLayout = QVBoxLayout(libraries)
+        libLayout.addLayout(self._infoForm(libraryVersions()))
+        libLayout.addStretch()
+        self.tabs.addTab(libraries, "Libraries")
+
+        license = QLabel(
+            f"PyWisp is free software, licensed under the {(meta and meta.get('License-Expression')) or 'GPL-3.0-only'}"
+            " license.<br><br>"
+            "<a href='https://github.com/umit-iace/tool-pywisp/blob/master/LICENSE'>License text</a><br>"
+            "<a href='https://www.gnu.org/licenses/gpl-3.0.html'>GNU General Public License v3.0</a>")
+        license.setWordWrap(True)
+        license.setOpenExternalLinks(True)
+        license.setAlignment(Qt.AlignmentFlag.AlignTop)
+        self.tabs.addTab(license, "License")
+
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok, self)
+        buttons.accepted.connect(self.accept)
+        layout.addWidget(buttons)
+
+    @staticmethod
+    def _infoForm(rows):
+        form = QFormLayout()
+        for label, value in rows:
+            field = QLabel(f"<b>{value}</b>")
+            field.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            form.addRow(label, field)
+        return form
+
+    @staticmethod
+    def infoText():
+        """ the information of the About and Libraries tabs as text, e.g. for bug reports """
+        return "\n".join(f"{label}: {value}" for label, value in aboutInfo() + libraryVersions())
