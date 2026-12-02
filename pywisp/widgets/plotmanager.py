@@ -720,9 +720,10 @@ class PlotManager(QWidget):
             self._logger.error("Nothing to export!")
             return
 
-        expLabels = ExportDialog.getDataPoints(self._shownDataPoints or [], self)
-        if expLabels is None:
+        selection = ExportDialog.getDataPoints(self._shownDataPoints or [], self)
+        if selection is None:
             return
+        expLabels, withParameters = selection
         if not expLabels:
             self._logger.error("Can't export data set: no data set selected.")
             return
@@ -734,7 +735,7 @@ class PlotManager(QWidget):
         # snapshots share the memory, but are not affected by data that is still being added
         expData = {lbl: buf.snapshot() for lbl, buf in dataPoints.items()}
         # copied, confirmed parameters may still be logged during the export
-        parameters = {key: list(values) for key, values in measurement.parameters.items()}
+        parameters = {key: list(values) for key, values in measurement.parameters.items()} if withParameters else None
         fileName = FileSelector(["CSV Data (*.csv)"]).getSaveFileName()
         self.exporter = Exporter(dataPoints=expData, parameters=parameters, fileName=fileName)
         self.exporter.done.connect(self._onExportDone)

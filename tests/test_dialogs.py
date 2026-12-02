@@ -332,3 +332,10 @@ class TestFileSelector:
     def test_aborted(self, monkeypatch):
         selected, _ = self.select(monkeypatch, '', '')
         assert selected is None
+
+
+def test_export_dialog_parameters(monkeypatch, qtbot):
+    monkeypatch.setattr(ExportDialog, 'exec', lambda self: QDialog.DialogCode.Accepted)
+    assert ExportDialog.getDataPoints([('scalar', [])]) == ([], True)
+    monkeypatch.setattr(ExportDialog, 'exec', lambda self: self.paramsCheckBox.click() or QDialog.DialogCode.Accepted)
+    assert ExportDialog.getDataPoints([('scalar', [])]) == ([], False)

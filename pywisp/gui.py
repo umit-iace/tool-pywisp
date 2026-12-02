@@ -26,7 +26,7 @@ try:
     from yaml import CSafeLoader as SafeLoader
 except ImportError:
     from yaml import SafeLoader
-from PyQt6.QtCore import QSize, Qt, pyqtSlot, pyqtSignal, QModelIndex, QTimer, QCoreApplication
+from PyQt6.QtCore import QSize, Qt, pyqtSlot, pyqtSignal, QModelIndex, QTimer, QCoreApplication, QLoggingCategory
 from PyQt6.QtGui import QAction, QActionGroup, QBrush, QFontDatabase, QGuiApplication, QIcon, QKeySequence, QPalette, QPixmap
 from PyQt6.QtWidgets import QAbstractItemView, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow, QSizePolicy, QSplashScreen, QStatusBar, QTextEdit, QStyle, QStyleOptionToolButton, QStylePainter, QToolBar, QToolButton, \
     QDockWidget, QTabWidget, QVBoxLayout, QWidget
@@ -92,6 +92,9 @@ class MainGui(QMainWindow):
     def __init__(self, fileName=None, parent=None):
         # first, a wrong command line ends the program before anything is built
         fileName = fileName or configArgument()
+        # Qt on Wayland warns each time an input field loses the focus to no field, the input works anyway;
+        # rules in QT_LOGGING_RULES still win over this
+        QLoggingCategory.setFilterRules("qt.qpa.wayland.textinput=false")
         super(MainGui, self).__init__(parent)
 
         # keeps a logging config of the application

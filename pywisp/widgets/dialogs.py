@@ -88,7 +88,8 @@ class DataIntDialog(QDialog):
 class ExportDialog(QDialog):
     """
     Selection of the data points to export, array data points have a checkable child per element.
-    The checkbox "All" checks or unchecks all data points.
+    The checkbox "All" checks or unchecks all data points, "Parameters" (checked by default) selects whether the
+    logged parameters are exported too.
 
     :param shown: data points as ``[(name, [element names])]``
     """
@@ -121,6 +122,9 @@ class ExportDialog(QDialog):
         self.allCheckBox = QCheckBox("All", self)
         self.allCheckBox.clicked.connect(lambda: self._checkAll())
         sideLayout.addWidget(self.allCheckBox)
+        self.paramsCheckBox = QCheckBox("Parameters", self)
+        self.paramsCheckBox.setChecked(True)
+        sideLayout.addWidget(self.paramsCheckBox)
         sideLayout.addStretch()
         layout.addLayout(sideLayout)
 
@@ -158,11 +162,11 @@ class ExportDialog(QDialog):
 
     @staticmethod
     def getDataPoints(shown, parent=None):
-        """ checked buffer names or `None` if cancelled """
+        """ checked buffer names and whether to export the parameters, or `None` if cancelled """
         dialog = ExportDialog(shown, parent)
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return None
-        return dialog.checkedDataPoints()
+        return dialog.checkedDataPoints(), dialog.paramsCheckBox.isChecked()
 
 
 class DataTcpIpDialog(QDialog):
