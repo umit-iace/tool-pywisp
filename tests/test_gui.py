@@ -1243,8 +1243,18 @@ def test_curve_color_and_interpolation(gui, monkeypatch):
     interpolations()[0].trigger()
     assert chart.curveStepMode('x') is None
 
+    def downsamplings():
+        return pm._contextMenu(item).actions()[2].menu().actions()
+
+    assert [a.text() for a in downsamplings()] == ['Off', 'Subsample', 'Mean', 'Peak']
+    downsamplings()[1].trigger()
+    assert chart.curveDownsampling('x') == 'subsample'
+    assert [a.text() for a in downsamplings() if a.isChecked()] == ['Subsample']
+    downsamplings()[0].trigger()
+    assert chart.curveDownsampling('x') == 'off'
+
     def ownAxis():
-        return pm._contextMenu(item).actions()[2]
+        return pm._contextMenu(item).actions()[3]
 
     assert ownAxis().isCheckable() and not ownAxis().isChecked()
     ownAxis().trigger()
@@ -1261,7 +1271,7 @@ def test_curve_scale_menu(gui, monkeypatch):
     gui.updateData([frame(1000, 1.0)])
     gui.stopExperiment()
     item = treeItem(pm, 'x')
-    assert not pm._contextMenu(item).actions()[3].isEnabled()
+    assert not pm._contextMenu(item).actions()[4].isEnabled()
 
     item.setCheckState(0, Qt.CheckState.Checked)
     chart = pm.plotCharts[pm.currentPlot]
@@ -1269,15 +1279,15 @@ def test_curve_scale_menu(gui, monkeypatch):
     asked = []
     monkeypatch.setattr(plotmanager.QInputDialog, 'getDouble',
                         lambda *args: (asked.append(args[3]) or 10.0, True))
-    pm._contextMenu(item).actions()[3].trigger()
+    pm._contextMenu(item).actions()[4].trigger()
     assert asked == [1.0] and chart.curveScale('x') == 10.0
     assert list(chart.plotCurves['x'].getData()[1]) == [10 * v for v in raw]
     assert list(chart.buffers['x'].values) == raw
-    pm._contextMenu(item).actions()[3].trigger()
+    pm._contextMenu(item).actions()[4].trigger()
     assert asked == [1.0, 10.0]
 
     monkeypatch.setattr(plotmanager.QInputDialog, 'getDouble', lambda *args: (1.0, True))
-    pm._contextMenu(item).actions()[3].trigger()
+    pm._contextMenu(item).actions()[4].trigger()
     assert list(chart.plotCurves['x'].getData()[1]) == raw
 
 

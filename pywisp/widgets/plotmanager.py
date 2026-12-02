@@ -37,6 +37,8 @@ PLACE_RETRY_MS = 100
 
 #: interpolation between the points of a curve, the value is the pyqtgraph step mode
 INTERPOLATIONS = {"Linear": None, "Zero-order hold": "left"}
+#: downsampling of the curve when it has more points than pixels, the value is the method of the chart
+DOWNSAMPLINGS = {"Off": "off", "Subsample": "subsample", "Mean": "mean", "Peak": "peak"}
 
 
 class PlotDock(QDockWidget):
@@ -246,7 +248,7 @@ class PlotManager(QWidget):
         self._syncTree()
 
     def _contextMenu(self, item):
-        """ menu to change color, interpolation and y axis of the curve of the item in the current plot """
+        """ menu to change color, interpolation, downsampling and y axis of the curve of the item in the current plot """
         name = item.text(0)
         chart = self.plotCharts.get(self.currentPlot)
         shown = chart is not None and name in chart.plotCurves
@@ -262,6 +264,15 @@ class PlotManager(QWidget):
             act.setCheckable(True)
             act.setChecked(shown and chart.curveStepMode(name) == mode)
             act.triggered.connect(lambda _, mode=mode: chart.setCurveStepMode(name, mode))
+            group.addAction(act)
+        downsamplingMenu = menu.addMenu("&Downsampling")
+        downsamplingMenu.setEnabled(shown)
+        group = QActionGroup(downsamplingMenu)
+        for label, method in DOWNSAMPLINGS.items():
+            act = downsamplingMenu.addAction(label)
+            act.setCheckable(True)
+            act.setChecked(shown and chart.curveDownsampling(name) == method)
+            act.triggered.connect(lambda _, method=method: chart.setCurveDownsampling(name, method))
             group.addAction(act)
         actAxis = menu.addAction("Own &Y axis")
         actAxis.setCheckable(True)

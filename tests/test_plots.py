@@ -122,6 +122,20 @@ def test_update_curves_shows_all_data(makeChart, monkeypatch):
     np.testing.assert_array_equal(cy, y)
 
 
+def test_curve_downsampling_per_curve(makeChart, monkeypatch):
+    chart = makeChart(MovingWindowEnable=False, downsamplingMethod='off')
+    monkeypatch.setattr(chart, '_sampleStep', lambda x: 5)
+    x, y = signal(100)
+    a, b = DataPointBuffer(x, y), DataPointBuffer(x, y)
+    chart.addCurve('a', a)
+    chart.addCurve('b', b)
+    assert chart.curveDownsampling('a') == 'off'
+    chart.setCurveDownsampling('a', 'mean')
+    assert chart.curveDownsampling('b') == 'off'
+    np.testing.assert_allclose(curveData(chart, 'a')[1], reference('mean', 5, x, y)[1])
+    np.testing.assert_array_equal(curveData(chart, 'b')[1], y)
+
+
 def test_update_curves_moving_window(makeChart, monkeypatch):
     chart = makeChart(MovingWindowEnable=True, MovingWindowSize=2)
     monkeypatch.setattr(chart, '_sampleStep', lambda x: 1)

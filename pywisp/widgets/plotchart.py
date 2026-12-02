@@ -73,6 +73,7 @@ class PlotChart(PlotWidget):
         self.curveColors = {}
         # display factors chosen by the user (name -> float), the buffers keep the raw values
         self.curveScales = {}
+        self.curveDownsamplings = {}
         # complete data of the curves, the curves itself only show the moving window
         self.buffers = {}
 
@@ -329,6 +330,16 @@ class PlotChart(PlotWidget):
             if viewBox is not None:
                 viewBox.enableAutoRange(y=True)
 
+    def curveDownsampling(self, name):
+        """ the downsampling method of the curve, the one of the config if none was chosen for it """
+        return self.curveDownsamplings.get(name, self.config['downsamplingMethod'])
+
+    def setCurveDownsampling(self, name, method):
+        """ :param method: one of `config.DOWNSAMPLING_METHODS` """
+        self.curveDownsamplings[name] = method
+        self.cache.pop(name, None)
+        self.updateCurves({name: self.buffers[name]})
+
     def curveStepMode(self, name):
         return self.plotCurves[name].opts['stepMode']
 
@@ -393,7 +404,7 @@ class PlotChart(PlotWidget):
             if self.movingWindowEnable:
                 datax, datay = xRange(datax, datay)
                 ds = self._sampleStep(datax)
-                x, y = self._downsample(ds, datax, datay)
+                x, y = self._downsample(ds, datax, datay, self.curveDownsampling(name))
             else:
                 x, y = self._cachedSample(name, datax, datay)
             self.plotCurves[name].setData(x, y)
@@ -472,7 +483,7 @@ class PlotChart(PlotWidget):
                         ds = int(dsFloat)
         return ds
 
-    def _downsample(self, ds, x, y):
+    def _downsample(self, ds, x, y, method=None):
         """
         Reduces the given data by the factor `ds` according to the configured method.
         Only complete blocks of `ds` samples are used.
@@ -482,7 +493,7 @@ class PlotChart(PlotWidget):
         y = np.asarray(y)
         if ds <= 1:
             return x, y
-        method = self.config['downsamplingMethod']
+        method = method or self.config['downsamplingMethod']
         n = len(x) // ds
         # start of x-values; try to select a somewhat centered point
         stx = ds // 2
@@ -517,7 +528,7 @@ class PlotChart(PlotWidget):
         # only process complete blocks, the remainder is handled with the next call
         n = (len(x) - used) // ds * ds
         if n:
-            nx, ny = self._downsample(ds, x[used:used + n], y[used:used + n])
+            nx, ny = self._downsample(ds, x[used:used + n], y[used:used + n], self.curveDownsampling(name))
             cx, cy = np.concatenate((cx, nx)), np.concatenate((cy, ny))
             used += n
         self.cache[name] = (ds, used, cx, cy)
