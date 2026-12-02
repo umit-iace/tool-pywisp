@@ -15,7 +15,7 @@ must include the following files:
 - Files for the :mod:`pywisp.experimentModules`: It is recommended to have one file for each module, i.e. `controller`,
   `testbench`. For detailed information see :ref:`chapter_examples`.
 - ``visualization.py``: The implementation of all :mod:`pywisp.visualization`.
-- ``defaults.sreg``: The definition of all experiments.
+- ``default.sreg``: The definition of all experiments.
 - ``main.py``: Main file to register all needed :mod:`pywisp.experimentModules`, :mod:`pywisp.connection`,
   :mod:`pywisp.visualization` and starts the GUI.
 
@@ -165,8 +165,10 @@ Widgets can be moved by dragging them with the right mouse button. Their place i
 
 Widgets created, changed, moved or removed in the GUI are not saved automatically. Use ``File`` →
 ``Save experiments`` (``Ctrl+S``) or ``Save experiments`` in the context menu of the ``Remote`` dock to write all
-experiments back to the loaded ``.sreg`` file, ``Save experiments as ...`` writes them to a new file. Experiments that
-could not be loaded are written unchanged. Since comments and formatting of the file are lost, the original file is
+experiments back to the loaded ``.sreg`` file, ``Save experiments as ...`` writes them to a new file. The current
+parameter values of the applied experiment are saved as well, a setting is written if it is already in the file or
+differs from the default of its module. After restoring a past measurement the parameters are not saved. Experiments
+that could not be loaded are written unchanged. Since comments and formatting of the file are lost, the original file is
 kept as ``.sreg.bak`` before it is overwritten for the first time. To only export the widgets of the current
 experiment, ``Copy remote source`` in the context menu copies them to the clipboard.
 
@@ -244,7 +246,7 @@ Additionally, the plot and visualization have some configuration parameters. The
 * MovingWindow: Moving Window of the plot visualization
 
 They can be set interactively by right-clicking the plot in the GUI and in the Config menu.
-To save the configuration the ``defaults.sreg`` ``Config`` section can be extended with the keys:
+To save the configuration the ``default.sreg`` ``Config`` section can be extended with the keys:
 
 .. code-block:: yaml
 
@@ -256,14 +258,19 @@ To save the configuration the ``defaults.sreg`` ``Config`` section can be extend
 
 The configuration file is checked when it is loaded. Unknown keys, settings that do not
 exist in a module and malformed remote widgets are reported in the log. Experiments that
-reference experiment modules which are not registered are skipped.
+reference experiment modules which are not registered are skipped, a dialog names them. If no experiment
+can be loaded, an error dialog appears and the experiments loaded before are kept.
 
 For detailed information see the :ref:`chapter_examples` section.
 
-defaults.sreg
--------------
+default.sreg
+------------
 
-The ``defaults.sreg`` file constitutes the standard configuration file for `PyWisp`. It uses a ``yaml`` syntax.
+The ``default.sreg`` file constitutes the standard configuration file for `PyWisp`. It uses a ``yaml`` syntax.
+At startup `PyWisp` loads the file given with ``-c/--config <file>``, e.g. ``uv run main.py -c other.sreg``,
+otherwise ``default.sreg`` from the working directory or the directory of the main script. Without one it starts
+with an empty list. ``File`` → ``Open experiments ...`` (``Ctrl+O``) loads another ``.sreg`` file while no experiment
+runs.
 Below an example configuration with two experiments is presented:
 
 .. code-block:: yaml

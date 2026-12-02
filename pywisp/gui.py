@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import argparse
 import logging
 import os
 import shutil
@@ -89,6 +90,8 @@ class MainGui(QMainWindow):
     stopExp = pyqtSignal()
 
     def __init__(self, fileName=None, parent=None):
+        # first, a wrong command line ends the program before anything is built
+        fileName = fileName or configArgument()
         super(MainGui, self).__init__(parent)
 
         # keeps a logging config of the application
@@ -316,10 +319,17 @@ class MainGui(QMainWindow):
 
         # menu bar
         fileMenu = self.menuBar().addMenu("&File")
+        self.actOpenExperiments = fileMenu.addAction("&Open experiments ...", QKeySequence.StandardKey.Open,
+                                                     self.openExperimentsDialog)
+        # the module instances must not change during a measurement
+        self.session.stateChanged.connect(lambda state: self.actOpenExperiments.setEnabled(state == Session.IDLE))
         self.actSaveExperiments = fileMenu.addAction("&Save experiments", QKeySequence.StandardKey.Save,
                                                      lambda: self.saveExperiments())
         self.actSaveExperimentsAs = fileMenu.addAction("Save experiments &as ...", QKeySequence.StandardKey.SaveAs,
                                                        self.saveExperimentsAs)
+        # saving nothing would write an empty file
+        self.actSaveExperiments.setEnabled(False)
+        self.actSaveExperimentsAs.setEnabled(False)
         fileMenu.addSeparator()
         fileMenu.addAction("&Quit", QKeySequence("Ctrl+W"), self.close)
 
@@ -450,8 +460,6 @@ class MainGui(QMainWindow):
         self._fileExperiments = []
         self._backedUpFiles = set()
 
-        loadExpFromFileSuccess = self.loadExpFromFile(fileName)
-
         # sized when the window is shown
         self.standardDockState = (self.saveState(), self.plotArea.saveState())
         self._standardSizesPending = False
@@ -473,12 +481,12 @@ class MainGui(QMainWindow):
         self.vtkWidget = None
         self.setTheme(self._settings.value("theme/name"))
 
-        self._updateExperimentsList()
-
-        if loadExpFromFileSuccess:
-            self._applyFirstExperiment()
-            self.selectedExp = True
-
+        fileName = fileName or findDefaultConfig()
+        if fileName is None:
+            # starting without experiments is fine, e.g. to load them with the file menu
+            self._logger.error('No default.sreg found!')
+        else:
+            self.openExperiments(fileName)
 
         # close splash screen
         if self.splashScreen is not None:
@@ -697,8 +705,9 @@ class MainGui(QMainWindow):
 
     def loadExpFromFile(self, fileName):
         """
-        Loads experiments from file
+        Loads experiments from file, on failure the loaded experiments are kept
         :param fileName: name of the file with experiments
+        :return: names of the experiments skipped by the validation or `None` if nothing was loaded
         """
         success = True
         if fileName is None:
@@ -719,11 +728,11 @@ class MainGui(QMainWindow):
                     experiments = yaml.load(f, Loader=SafeLoader)
             except yaml.YAMLError as e:
                 self._logger.error(f"Cannot parse config file {fileName}: {e}")
-                return False
+                return None
 
             if not isinstance(experiments, list) or not experiments:
                 self._logger.error(f"Config file {fileName} contains no experiments!")
-                return False
+                return None
 
             # the valid experiments are normalized in place, so saving this list
             # keeps the changes as well as the skipped experiments
@@ -734,14 +743,48 @@ class MainGui(QMainWindow):
                                               logger=self._logger)
             if not experiments:
                 self._logger.error(f"Config file {fileName} contains no usable experiments!")
-                return False
+                return None
 
             self._experiments = experiments
             self._fileExperiments = fileExperiments
             self._configFile = os.path.abspath(fileName)
             self._logger.info(f"Loading {len(self._experiments)} experiments")
+            return [exp.get('Name', f"Experiment {idx + 1}") if isinstance(exp, dict) else f"Experiment {idx + 1}"
+                    for idx, exp in enumerate(fileExperiments) if not any(exp is e for e in experiments)]
 
-        return success
+        return None
+
+    def openExperiments(self, fileName):
+        """
+        Loads the experiments of a file and applies the first one, tells the user about problems with dialogs
+        :param fileName: name of the file with experiments
+        :return: `True` if experiments were loaded
+        """
+        skipped = self.loadExpFromFile(fileName)
+        if skipped is None:
+            QMessageBox.critical(self, "Open experiments",
+                                 f"Cannot load experiments from {fileName}, see the log for details.")
+            return False
+        if skipped:
+            QMessageBox.warning(self, "Open experiments",
+                                f"Skipped experiments: {', '.join(map(str, skipped))}. See the log for details.")
+
+        self.actSaveExperiments.setEnabled(True)
+        self.actSaveExperimentsAs.setEnabled(True)
+        # the index refers to the experiments of the previous file
+        self._currentExperimentIndex = None
+        self._updateExperimentsList()
+        self._applyFirstExperiment()
+        self.selectedExp = True
+        return True
+
+    def openExperimentsDialog(self):
+        """ asks for a file and opens its experiments """
+        start = os.path.dirname(self._configFile) if self._configFile else os.getcwd()
+        fileName, _ = QFileDialog.getOpenFileName(self, "Open experiments", start,
+                                                  "Experiment files (*.sreg);;All files (*)")
+        if fileName:
+            self.openExperiments(fileName)
 
     def _applyFirstExperiment(self):
         """
@@ -1212,6 +1255,7 @@ class MainGui(QMainWindow):
 
         # positions of widgets that have not been moved yet
         self.remotePanel.storePositions()
+        self._storeParameters()
 
         try:
             text = dumpExperiments(self._fileExperiments or self._experiments)
@@ -1243,6 +1287,26 @@ class MainGui(QMainWindow):
         self._backedUpFiles.add(fileName)
         self._logger.info(f"Saved experiments to {fileName}")
         return True
+
+    def _storeParameters(self):
+        """
+        Writes the settings of the applied experiment back to it, those in the file and those that differ from the
+        default of the module, so saving adds no defaults
+        """
+        # a past measurement shows its own settings, not those of the experiment
+        if not self.selectedExp or self._currentExperimentIndex is None:
+            return
+        exp = self._experiments[self._currentExperimentIndex]
+        current = self.exp.getExperiment()
+        if current.pop('Name') != exp['Name']:
+            return
+        modules = getRegisteredExperimentModules()
+        for name, settings in current.items():
+            stored = exp.get(name) or {}
+            defaults = modules[name].publicSettings
+            changed = {key: val for key, val in settings.items() if key in stored or val != defaults.get(key)}
+            if changed:
+                exp[name] = {**stored, **changed}
 
     def saveExperimentsAs(self):
         """ asks for a file name and saves all experiments to it """
@@ -1327,6 +1391,14 @@ def logUncaughtException(excType, excValue, excTraceback):
         return
     logging.getLogger("pywisp").critical("Unhandled exception",
                                          exc_info=(excType, excValue, excTraceback))
+
+
+def configArgument():
+    """ the config file given on the command line with ``-c/--config`` or `None`, other arguments are ignored """
+    parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    parser.add_argument('-c', '--config', metavar='FILE', help="experiment file (.sreg) to load")
+    # -c without a path ends the program with a message on stderr, like other command line tools
+    return parser.parse_known_args(QCoreApplication.arguments()[1:])[0].config
 
 
 def findDefaultConfig(name='default.sreg'):

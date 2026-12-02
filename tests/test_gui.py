@@ -852,13 +852,135 @@ def test_save_keeps_skipped_experiments(qtbot, cleanRegistry, tmp_path):
           NotRegistered:
             x: 1
     """))
-    form = pw.MainGui()
+    with mock.patch("pywisp.gui.QMessageBox.warning"):
+        form = pw.MainGui()
     qtbot.addWidget(form)
     assert form.experimentList.count() == 1
     assert form.saveExperiments()
     saved = savedExperiments(tmp_path / "default.sreg")
     assert [e['Name'] for e in saved] == ['Valid', 'Broken']
     assert saved[1]['NotRegistered'] == {'x': 1}
+
+
+OTHER_SREG = """
+- Name: Other
+  Dummy:
+    gain: 4.0
+- Name: Broken
+  NotRegistered:
+"""
+
+
+def experimentNames(gui):
+    return [gui.experimentList.item(i).text() for i in range(gui.experimentList.count())]
+
+
+def test_config_argument(qtbot, cleanRegistry, tmp_path, monkeypatch):
+    pw.registerExperimentModule(Dummy)
+    (tmp_path / "default.sreg").write_text(SREG)
+    other = tmp_path / "other.sreg"
+    other.write_text(OTHER_SREG)
+    monkeypatch.setattr(QCoreApplication, 'arguments', lambda: ['main.py', '-platform', 'offscreen', '-c', str(other)])
+    with mock.patch("pywisp.gui.QMessageBox.warning"):
+        form = pw.MainGui()
+    qtbot.addWidget(form)
+    assert experimentNames(form) == ['Other']
+    assert form._configFile == str(other)
+
+
+def test_config_argument_without_path(cleanRegistry, tmp_path, monkeypatch, capsys):
+    pw.registerExperimentModule(Dummy)
+    (tmp_path / "default.sreg").write_text(SREG)
+    monkeypatch.setattr(QCoreApplication, 'arguments', lambda: ['main.py', '-c'])
+    # the program does not start, it says why
+    with pytest.raises(SystemExit) as exitInfo:
+        pw.MainGui()
+    assert exitInfo.value.code == 2
+    assert "argument -c/--config: expected one argument" in capsys.readouterr().err
+
+
+def test_missing_config_argument(qtbot, cleanRegistry, tmp_path, monkeypatch):
+    pw.registerExperimentModule(Dummy)
+    (tmp_path / "default.sreg").write_text(SREG)
+    monkeypatch.setattr(QCoreApplication, 'arguments', lambda: ['main.py', '--config', str(tmp_path / "x.sreg")])
+    with mock.patch("pywisp.gui.QMessageBox.critical") as critical:
+        form = pw.MainGui()
+    qtbot.addWidget(form)
+    critical.assert_called_once()
+    assert experimentNames(form) == []
+
+
+def test_missing_default_config_shows_no_dialog(qtbot, cleanRegistry):
+    with mock.patch("pywisp.gui.QMessageBox") as box:
+        form = pw.MainGui()
+    qtbot.addWidget(form)
+    assert not box.critical.called and not box.warning.called
+    assert not form.actSaveExperiments.isEnabled()
+    assert not form.actSaveExperimentsAs.isEnabled()
+
+
+def test_open_experiments(gui, tmp_path):
+    other = tmp_path / "other.sreg"
+    other.write_text(OTHER_SREG)
+    with mock.patch("pywisp.gui.QMessageBox.warning") as warning:
+        assert gui.openExperiments(str(other))
+    assert experimentNames(gui) == ['Other']
+    assert gui.exp.getExperiment() == {'Name': 'Other', 'Dummy': {'gain': 4.0}}
+    assert gui._configFile == str(other)
+    assert gui.actSaveExperiments.isEnabled()
+    # the skipped experiment is named, the details are in the log
+    warning.assert_called_once()
+    assert "Broken" in warning.call_args.args[2]
+
+
+def test_open_menu_entry(gui, tmp_path, monkeypatch):
+    other = tmp_path / "other.sreg"
+    other.write_text("- Name: Other\n  Dummy:\n")
+    monkeypatch.setattr(QFileDialog, 'getOpenFileName', lambda *args: (str(other), ''))
+    gui.actOpenExperiments.trigger()
+    assert experimentNames(gui) == ['Other']
+
+
+def test_open_without_valid_experiment_keeps_the_old_ones(gui, tmp_path):
+    broken = tmp_path / "broken.sreg"
+    broken.write_text("- Name: Broken\n  NotRegistered:\n")
+    with mock.patch("pywisp.gui.QMessageBox.critical") as critical:
+        assert not gui.openExperiments(str(broken))
+        assert not gui.openExperiments(str(tmp_path / "missing.sreg"))
+    assert critical.call_count == 2
+    assert experimentNames(gui) == ['First', 'Second']
+    assert gui._configFile == str(tmp_path / "default.sreg")
+
+
+def test_open_is_disabled_while_running(gui):
+    assert gui.actOpenExperiments.isEnabled()
+    startExperiment(gui)
+    assert not gui.actOpenExperiments.isEnabled()
+    gui.stopExperiment()
+    assert gui.actOpenExperiments.isEnabled()
+
+
+def test_save_stores_the_parameters(gui, tmp_path):
+    gui.exp.setParameter('Dummy', 'gain', 3.0)
+    assert gui.saveExperiments()
+    saved = savedExperiments(tmp_path / "default.sreg")
+    assert saved[0]['Dummy'] == {'gain': 3.0}
+    # an unchanged default is not added
+    gui.experimentDoubleClicked(gui.experimentList.item(1))
+    assert gui.saveExperiments()
+    assert savedExperiments(tmp_path / "default.sreg")[1]['Dummy'] is None
+    gui.exp.setParameter('Dummy', 'gain', 5.0)
+    assert gui.saveExperiments()
+    assert savedExperiments(tmp_path / "default.sreg")[1]['Dummy'] == {'gain': 5.0}
+
+
+def test_save_after_last_measurement_keeps_the_parameters(gui, tmp_path):
+    startExperiment(gui)
+    gui.stopExperiment()
+    gui.loadLastMeas(gui.lastMeasList.item(0))
+    gui.exp.setParameter('Dummy', 'gain', 7.0)
+    assert gui.saveExperiments()
+    assert savedExperiments(tmp_path / "default.sreg")[0]['Dummy'] == {'gain': 2.0}
 
 
 def test_save_experiments_as(gui, tmp_path, monkeypatch):
