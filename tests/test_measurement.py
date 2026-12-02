@@ -83,3 +83,22 @@ def test_log_parameters():
     values.append(3)
     meas.logParameters(1.5, [('Dummy', 'gain', 3.0)])
     assert meas.parameters == {'Dummy.gain': [(0.0, 2.0), (1.5, 3.0)], 'Dummy.list': [(0.0, [1, 2])]}
+
+
+def test_parameter_buffers():
+    meas = Measurement(1, {'Name': 'A'}, [])
+    assert meas.parameterBuffers() == {}
+    meas.logParameters(0.0, [('Dummy', 'gain', 2.0), ('Dummy', 'on', True), ('Dummy', 'mode', 'fast'),
+                             ('Dummy', 'vec', [1, 2])])
+    assert list(meas.parameterBuffers()['Dummy.gain'].values) == [2.0, 2.0]
+    meas.lastTime = 1.0
+    meas.logParameters(1.0, [('Dummy', 'gain', 3.0), ('Dummy', 'vec', [4, 5])])
+    meas.lastTime = 2.5
+    buffers = meas.parameterBuffers()
+    # strings cannot be plotted, arrays are split into their elements like data points
+    assert set(buffers) == {'Dummy.gain', 'Dummy.on', 'Dummy.vec', 'Dummy.vec.1', 'Dummy.vec.2'}
+    # each value is held up to the next one, the last one up to the last data
+    assert list(buffers['Dummy.gain'].time) == [0.0, 1.0, 1.0, 2.5]
+    assert list(buffers['Dummy.gain'].values) == [2.0, 2.0, 3.0, 3.0]
+    assert list(buffers['Dummy.on'].time) == [0.0, 2.5] and list(buffers['Dummy.on'].values) == [1.0, 1.0]
+    assert list(buffers['Dummy.vec.2'].values) == [2.0, 2.0, 5.0, 5.0]

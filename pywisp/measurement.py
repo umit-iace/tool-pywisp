@@ -71,6 +71,27 @@ class Measurement:
         for module, key, value in changes:
             self.parameters.setdefault(f"{module}.{key}", []).append((t, copy.deepcopy(value)))
 
+    def parameterBuffers(self):
+        """
+        The logged settings as buffers to plot like data points: each value is held up to the next one, the
+        last one up to :attr:`lastTime`. Bools are 0/1, arrays are split into their elements (see
+        :func:`addDataPointValue`), settings with other values are left out.
+        :return: {'Module.setting': buffer, 'Module.setting.1': element buffer, ...}, built anew on each call
+        """
+        buffers = {}
+        for name, log in self.parameters.items():
+            buffers[name] = DataPointBuffer()
+            ends = [t for t, _ in log[1:]] + [max(self.lastTime, log[-1][0])]
+            for (t, value), end in zip(log, ends):
+                try:
+                    addDataPointValue(buffers, name, t, value)
+                    addDataPointValue(buffers, name, end, value)
+                except (TypeError, ValueError):
+                    pass
+            if not len(buffers[name]):
+                del buffers[name]
+        return buffers
+
     @property
     def name(self):
         return self.experiment.get('Name', '')

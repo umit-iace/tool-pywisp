@@ -13,7 +13,7 @@ from PyQt6.QtCore import QObject, QThread, pyqtSignal
 from .buffer import ElementBuffer
 from .measurement import elementName
 
-__all__ = ["Exporter", "plotDataPoints"]
+__all__ = ["Exporter", "plotDataPoints", "scaledLabel"]
 
 
 def expandDataPoints(dataPoints):
@@ -37,10 +37,18 @@ def expandDataPoints(dataPoints):
     return result
 
 
-def plotDataPoints(dataPoints):
+def scaledLabel(name, scale):
+    """ the name of a curve, with its factor if it is scaled """
+    return name if scale == 1 else f"{name} ×{scale:g}"
+
+
+def plotDataPoints(dataPoints, ownAxes=(), colors=None, scales=None):
     """
     Plots the complete data points with matplotlib, starting at time 0.
     :param dataPoints: dict of data point names and buffers
+    :param ownAxes: names of the (expanded) data points that get their own y axis to the right, as in the plot
+    :param colors: optional dict of data point names and matplotlib colors, to match the plot
+    :param scales: optional dict of data point names and factors the values are multiplied with, as in the plot
     :return: matplotlib figure
     """
     # use the object oriented api, pyplot is not thread safe and
@@ -48,11 +56,27 @@ def plotDataPoints(dataPoints):
     fig = Figure(figsize=(10, 6))
     FigureCanvasAgg(fig)
     axes = fig.add_subplot(1, 1, 1)
+    colors = colors or {}
+    scales = scales or {}
 
+    extra = 0
+    lines = []
     for name, buf in expandDataPoints(dataPoints).items():
-        axes.plot(buf.time, buf.values, label=name)
+        ax = axes
+        if name in ownAxes:
+            ax = axes.twinx()
+            # the label of an axis sits at its outer edge, the next axis needs a gap
+            ax.spines['right'].set_position(('axes', 1 + extra * 0.1))
+            extra += 1
+        scale = scales.get(name, 1)
+        values = buf.values if scale == 1 else buf.values * scale
+        line, = ax.plot(buf.time, values, label=scaledLabel(name, scale), color=colors.get(name))
+        lines.append(line)
+        if ax is not axes:
+            ax.set_ylabel(line.get_label(), color=line.get_color())
+            ax.tick_params(axis='y', colors=line.get_color())
 
-    axes.legend(bbox_to_anchor=(0., 1.02, 1., .102), loc=4,
+    axes.legend(lines, [line.get_label() for line in lines], bbox_to_anchor=(0., 1.02, 1., .102), loc=4,
                 ncol=4, mode="expand", borderaxespad=0., framealpha=0.5)
     axes.grid(True)
     axes.set_xlabel(r"Time (s)")

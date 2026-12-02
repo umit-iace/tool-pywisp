@@ -6,8 +6,8 @@ import logging
 
 from PyQt6.QtCore import QEvent, Qt, QTimer, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QActionGroup, QColor, QGuiApplication, QIcon, QPixmap
-from PyQt6.QtWidgets import QCheckBox, QColorDialog, QDockWidget, QHBoxLayout, QLineEdit, QMenu, QPushButton, \
-    QSpinBox, QTabBar, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QCheckBox, QColorDialog, QDockWidget, QHBoxLayout, QInputDialog, QLineEdit, \
+    QMenu, QPushButton, QSpinBox, QTabBar, QTreeWidget, QTreeWidgetItem, QTreeWidgetItemIterator, QVBoxLayout, QWidget
 
 from ..buffer import DataPointBuffer, ElementBuffer
 from ..export import Exporter
@@ -85,6 +85,8 @@ class PlotManager(QWidget):
         self.exporter = None
         # names shown in the data point tree: [(name, [element names])]
         self._shownDataPoints = None
+        # parameters shown in the data point tree, like the data points
+        self._shownParameters = None
         # set while the tree is synchronized with the current plot, the changes are not user input
         self._syncing = False
 
@@ -149,20 +151,33 @@ class PlotManager(QWidget):
         The tree is only rebuilt if the names have changed.
         :param dataPointNames: list of data point names
         """
+        self._updateTree(dataPointNames, self.currentBuffers())
+
+    def _updateTree(self, dataPointNames, buffers):
+        """
+        Shows the data points and the plottable parameters of the shown measurement (below the node
+        "Parameters", one node per module) in the tree, see :meth:`updateDataPoints`.
+        :param buffers: buffers of the data points and parameters
+        """
         if not dataPointNames:
             return
-        buffers = self.currentBuffers()
-        shown = [(name, [key for key, buf in buffers.items()
-                         if isinstance(buf, ElementBuffer) and buf.parent is buffers.get(name)])
-                 for name in dataPointNames]
-        if shown == self._shownDataPoints:
+
+        def withElements(names):
+            return [(name, [key for key, buf in buffers.items()
+                            if isinstance(buf, ElementBuffer) and buf.parent is buffers.get(name)])
+                    for name in names]
+
+        measurement = self._currentMeasurement()
+        shown = withElements(dataPointNames)
+        parameters = withElements(name for name in (measurement.parameters if measurement else ()) if name in buffers)
+        if (shown, parameters) == (self._shownDataPoints, self._shownParameters):
             return
-        self._shownDataPoints = shown
+        self._shownDataPoints, self._shownParameters = shown, parameters
 
         # an array data point checked before its elements were known is shown by its elements, the curve of
         # the whole array cannot be drawn
         for chart in self.plotCharts.values():
-            for name, elements in shown:
+            for name, elements in shown + parameters:
                 if elements and name in chart.plotCurves:
                     chart.removeCurve(name)
                     for element in elements:
@@ -170,28 +185,36 @@ class PlotManager(QWidget):
                             chart.addCurve(element, buffers[element])
 
         tree = self.dataPointTree
-        expanded = {tree.topLevelItem(i).text(0) for i in range(tree.topLevelItemCount())
-                    if tree.topLevelItem(i).isExpanded()}
+        expanded = {item.text(0) for item in self._items() if item.isExpanded()}
         self._syncing = True
         tree.clear()
         for name, elements in shown:
-            item = QTreeWidgetItem([name])
-            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsAutoTristate)
-            tree.addTopLevelItem(item)
-            for element in elements:
-                child = QTreeWidgetItem([element])
-                child.setFlags(child.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-                item.addChild(child)
-            item.setExpanded(name in expanded)
+            tree.addTopLevelItem(_curveItem(name, elements))
+        if parameters:
+            top = QTreeWidgetItem(["Parameters"])
+            tree.addTopLevelItem(top)
+        modules = {}
+        for name, elements in parameters:
+            module = name.partition('.')[0]
+            if module not in modules:
+                modules[module] = QTreeWidgetItem([module])
+                top.addChild(modules[module])
+            modules[module].addChild(_curveItem(name, elements))
+        for item in self._items():
+            item.setExpanded(item.text(0) in expanded)
         self._syncing = False
         self._syncTree()
 
+    def _items(self):
+        """ all items of the tree """
+        iterator = QTreeWidgetItemIterator(self.dataPointTree)
+        while iterator.value():
+            yield iterator.value()
+            iterator += 1
+
     def _leafItems(self):
-        """ the items of the tree that stand for a curve: data points and the elements of array data points """
-        tree = self.dataPointTree
-        for i in range(tree.topLevelItemCount()):
-            item = tree.topLevelItem(i)
-            yield from [item.child(j) for j in range(item.childCount())] or [item]
+        """ the items of the tree that stand for a curve: data points, parameters and the elements of arrays """
+        return [item for item in self._items() if not item.childCount()]
 
     def _syncTree(self):
         """ checks the data points shown in the current plot and shows their colors """
@@ -245,6 +268,9 @@ class PlotManager(QWidget):
         actAxis.setEnabled(shown)
         actAxis.setChecked(shown and chart.hasOwnAxis(name))
         actAxis.toggled.connect(lambda on: chart.setOwnAxis(name, on))
+        actScale = menu.addAction("&Scale ...")
+        actScale.setEnabled(shown)
+        actScale.triggered.connect(lambda: self._chooseScale(chart, name))
         return menu
 
     def _showContextMenu(self, item, globalPos):
@@ -257,6 +283,13 @@ class PlotManager(QWidget):
         color = QColorDialog.getColor(chart.curveColor(name), self, f"Color of '{name}'")
         if color.isValid():
             chart.setCurveColor(name, color)
+            self._syncTree()
+
+    def _chooseScale(self, chart, name):
+        scale, ok = QInputDialog.getDouble(self, f"Scale of '{name}'", "Factor:", chart.curveScale(name),
+                                           -1e12, 1e12, 6)
+        if ok:
+            chart.setCurveScale(name, scale)
             self._syncTree()
 
     def _updateHeader(self):
@@ -639,18 +672,20 @@ class PlotManager(QWidget):
         return super().eventFilter(obj, event)
 
     def showData(self, dataPointBuffers):
-        """ shows the given data in all plots, e.g. of another measurement """
-        self._lastBuffers = dataPointBuffers
+        """ shows the given data and the parameters of the shown measurement in all plots, e.g. of another one """
+        self._lastBuffers = {**dataPointBuffers, **self._parameterBuffers()}
         for chart in self.plotCharts.values():
             chart.cache.clear()
-            chart.updateCurves(dataPointBuffers)
+            chart.updateCurves(self._lastBuffers)
 
     def updateCharts(self, dataPointBuffers):
         """ adds new data to the visible plots, hidden ones (e.g. other tabs) catch up when they are shown """
-        self._lastBuffers = dataPointBuffers
+        # the parameters follow the changes of the run, new ones appear in the tree
+        self._lastBuffers = {**dataPointBuffers, **self._parameterBuffers()}
+        self._updateTree(self._dataPointNames(), self._lastBuffers)
         for name, chart in self.plotCharts.items():
             if isShown(self.plotDocks[name]):
-                chart.updateCurves(dataPointBuffers)
+                chart.updateCurves(self._lastBuffers)
 
     def closeAllPlots(self):
         """ closes all plots """
@@ -663,11 +698,16 @@ class PlotManager(QWidget):
             self.exporter.wait()
 
     def currentBuffers(self):
-        """ the buffers of the shown measurement, empty buffers if there is none """
+        """ the buffers of the data points and parameters of the shown measurement, empty buffers if there is none """
         measurement = self._currentMeasurement()
         if measurement is None:
             return {name: DataPointBuffer() for name in self._dataPointNames()}
-        return measurement.dataPointBuffers
+        return {**measurement.dataPointBuffers, **measurement.parameterBuffers()}
+
+    def _parameterBuffers(self):
+        """ buffers of the parameters of the shown measurement, see :meth:`.Measurement.parameterBuffers` """
+        measurement = self._currentMeasurement()
+        return measurement.parameterBuffers() if measurement is not None else {}
 
     def exportDataPoints(self):
         """ asks for the data points to export with :class:`ExportDialog`, then for the file """
@@ -703,6 +743,17 @@ class PlotManager(QWidget):
     def _onExportDone(self, success):
         self.exporter = None
         self.exportDone.emit(success)
+
+
+def _curveItem(name, elements):
+    """ checkable tree item of a data point or parameter, an array has a child item per element """
+    item = QTreeWidgetItem([name])
+    item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsAutoTristate)
+    for element in elements:
+        child = QTreeWidgetItem([element])
+        child.setFlags(child.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+        item.addChild(child)
+    return item
 
 
 def isShown(dock):

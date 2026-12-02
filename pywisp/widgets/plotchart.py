@@ -6,7 +6,7 @@ from PyQt6.QtCore import QLineF, pyqtSignal
 from PyQt6.QtGui import QAction, QColor, QPixmap
 from PyQt6.QtWidgets import QDialog, QDialogButtonBox, QLabel, QMenu, QVBoxLayout
 from pyqtgraph import AxisItem, GraphicsObject, PlotWidget, ViewBox, mkPen
-from ..export import plotDataPoints
+from ..export import plotDataPoints, scaledLabel
 from .common import ContextLineEditAction
 from .fileselector import FileSelector
 from ..settings import Settings
@@ -71,6 +71,8 @@ class PlotChart(PlotWidget):
         self.plotCurves = {}
         # colors chosen by the user, the other curves take the palette color of their position
         self.curveColors = {}
+        # display factors chosen by the user (name -> float), the buffers keep the raw values
+        self.curveScales = {}
         # complete data of the curves, the curves itself only show the moving window
         self.buffers = {}
 
@@ -284,7 +286,7 @@ class PlotChart(PlotWidget):
         pen = mkPen(self.curveColor(name))
         axis.setPen(pen)
         axis.setTextPen(pen)
-        axis.setLabel(name, color=pen.color().name())
+        axis.setLabel(self.curveLabel(name), color=pen.color().name())
 
     def _syncAxisViews(self):
         """ the view boxes of the separate axes cover the main view box """
@@ -308,6 +310,24 @@ class PlotChart(PlotWidget):
     def setCurveColor(self, name, color):
         self.curveColors[name] = QColor(color)
         self._applyColor(name)
+
+    def curveScale(self, name):
+        """ the factor the curve with the given name is displayed with """
+        return self.curveScales.get(name, 1.0)
+
+    def curveLabel(self, name):
+        """ the name of the curve, with the factor if it is scaled """
+        return scaledLabel(name, self.curveScale(name))
+
+    def setCurveScale(self, name, scale):
+        """ displays the curve multiplied by the given factor, the data of the buffer stays as it is """
+        self.curveScales[name] = float(scale)
+        self.cache.pop(name, None)
+        self._applyColor(name)
+        self.updateCurves({name: self.buffers[name]})
+        for viewBox in [self.getPlotItem().vb, self.axisViews[name][0] if name in self.axisViews else None]:
+            if viewBox is not None:
+                viewBox.enableAutoRange(y=True)
 
     def curveStepMode(self, name):
         return self.plotCurves[name].opts['stepMode']
@@ -362,9 +382,14 @@ class PlotChart(PlotWidget):
             return time[start:], values[start:]
 
         for name in keys:
+            if self.buffers.get(name) is not dataPoints[name]:
+                # samples of another buffer, e.g. of another measurement or of rebuilt parameter buffers
+                self.cache.pop(name, None)
             self.buffers[name] = dataPoints[name]
             datax = dataPoints[name].time
             datay = dataPoints[name].values
+            if self.curveScale(name) != 1:
+                datay = np.asarray(datay) * self.curveScale(name)
             if self.movingWindowEnable:
                 datax, datay = xRange(datax, datay)
                 ds = self._sampleStep(datax)
@@ -383,7 +408,8 @@ class PlotChart(PlotWidget):
         Without a file name, a preview is shown and the file is selected afterwards.
         """
         dataPoints = {name: buf.snapshot() for name, buf in self.buffers.items()}
-        fig = plotDataPoints(dataPoints)
+        colors = {name: self.curveColor(name).name() for name in self.plotCurves}
+        fig = plotDataPoints(dataPoints, self.ownAxes, colors, self.curveScales)
         if fileName is None:
             if not self._previewImage(fig):
                 return
@@ -392,7 +418,7 @@ class PlotChart(PlotWidget):
             if fileName is None:
                 return
         try:
-            fig.savefig(fileName, dpi=300)
+            fig.savefig(fileName, dpi=300, bbox_inches='tight')
         except Exception as e:
             self._logger.error(f"Saving image to {fileName} failed: {e!r}")
             return
@@ -401,7 +427,7 @@ class PlotChart(PlotWidget):
     def _previewImage(self, fig):
         """ shows the figure, returns `True` if it should be saved """
         png = io.BytesIO()
-        fig.savefig(png, format='png', dpi=80)
+        fig.savefig(png, format='png', dpi=80, bbox_inches='tight')
         pixmap = QPixmap()
         pixmap.loadFromData(png.getvalue())
 

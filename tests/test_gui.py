@@ -1072,6 +1072,8 @@ def test_plot_manager_shows_measurement(gui, qtbot):
     x, y = pm.plotCharts['plot_000'].plotCurves['x'].getData()
     assert list(x) == [1.0, 2.0] and list(y) == [1.0, 2.0]
     gui.stopExperiment()
+    # the tree was rebuilt when the parameters of the run were logged
+    item = treeItem(pm, 'x')
 
     # a new plot is the current one, the checkboxes follow the current plot
     assert pm.addPlot() == 'plot_001'
@@ -1128,6 +1130,33 @@ def test_curve_color_and_interpolation(gui, monkeypatch):
     assert ownAxis().isChecked()
     ownAxis().trigger()
     assert not chart.hasOwnAxis('x') and chart.axisViews == {}
+
+
+def test_curve_scale_menu(gui, monkeypatch):
+    from pywisp.widgets import plotmanager
+    pm = gui.plotManager
+    startExperiment(gui)
+    gui.updateData([frame(1000, 1.0)])
+    gui.stopExperiment()
+    item = treeItem(pm, 'x')
+    assert not pm._contextMenu(item).actions()[3].isEnabled()
+
+    item.setCheckState(0, Qt.CheckState.Checked)
+    chart = pm.plotCharts[pm.currentPlot]
+    raw = list(chart.buffers['x'].values)
+    asked = []
+    monkeypatch.setattr(plotmanager.QInputDialog, 'getDouble',
+                        lambda *args: (asked.append(args[3]) or 10.0, True))
+    pm._contextMenu(item).actions()[3].trigger()
+    assert asked == [1.0] and chart.curveScale('x') == 10.0
+    assert list(chart.plotCurves['x'].getData()[1]) == [10 * v for v in raw]
+    assert list(chart.buffers['x'].values) == raw
+    pm._contextMenu(item).actions()[3].trigger()
+    assert asked == [1.0, 10.0]
+
+    monkeypatch.setattr(plotmanager.QInputDialog, 'getDouble', lambda *args: (1.0, True))
+    pm._contextMenu(item).actions()[3].trigger()
+    assert list(chart.plotCurves['x'].getData()[1]) == raw
 
 
 def test_chosen_curve_color_is_kept(gui):
@@ -1316,7 +1345,7 @@ def test_array_data_points(gui, monkeypatch, names):
     def children(item):
         return [item.child(i).text(0) for i in range(item.childCount())]
 
-    assert [tree.topLevelItem(i).text(0) for i in range(tree.topLevelItemCount())] == ['x', 'state']
+    assert [tree.topLevelItem(i).text(0) for i in range(tree.topLevelItemCount())] == ['x', 'state', 'Parameters']
     assert children(tree.topLevelItem(0)) == []
     assert children(tree.topLevelItem(1)) == [e1, e2]
 
@@ -2104,3 +2133,44 @@ def test_add_button_adds_to_its_own_group(visuGui, qtbot):
     addDock = next(d for d in pm.addTabDocks if gui.animationDock in area.tabifiedDockWidgets(d))
     addDock.widget().findChild(QPushButton).click()
     qtbot.waitUntil(lambda: set(plotTabs(gui)) == {('Animation', 'plot_001', '+'), ('plot_000', '+')})
+
+
+def test_parameters_are_plotted(gui, sent, tmp_path):
+    gui.show()  # hidden plots are not updated
+    pm = gui.plotManager
+    tree = pm.dataPointTree
+    startConfirmed(gui, sent)
+    gui.updateData([frame(1000, 1.0), frame(2000, 2.0)])
+    gui.updateDataPlots()
+    # the confirmed parameters follow the data points, grouped by module
+    assert [tree.topLevelItem(i).text(0) for i in range(tree.topLevelItemCount())] == ['x', 'Parameters']
+    module = tree.topLevelItem(1).child(0)
+    assert module.text(0) == 'Dummy' and [module.child(i).text(0) for i in range(module.childCount())] \
+        == ['Dummy.gain']
+
+    item = treeItem(pm, 'Dummy.gain')
+    item.setCheckState(0, Qt.CheckState.Checked)
+    chart = pm.plotCharts[pm.currentPlot]
+    x, y = chart.plotCurves['Dummy.gain'].getData()
+    assert list(x) == [0.0, 2.0] and list(y) == [2.0, 2.0]
+    assert pm._contextMenu(item).actions()[0].isEnabled()
+
+    # a change confirmed during the run is shown with the next update as a step
+    gui.exp.setParameter('Dummy', 'gain', 3.0)
+    count = len(sent)
+    gui.sendChangedParameter()
+    rigStatus(gui, running=True, seq=1, sync=(gui.connectionManager._syncId, *pw.frameCrc(sent[count:])))
+    gui.updateData([frame(3000, 3.0)])
+    gui.updateDataPlots()
+    x, y = chart.plotCurves['Dummy.gain'].getData()
+    assert list(x) == [0.0, 2.0, 2.0, 3.0] and list(y) == [2.0, 2.0, 3.0, 3.0]
+    gui.stopExperiment()
+
+    chart.saveImage(str(tmp_path / "params.png"))
+    assert (tmp_path / "params.png").stat().st_size > 0
+    # shown again with the measurement from the list of measurements
+    pm.closeAllPlots()
+    gui.loadLastMeas(gui.lastMeasList.item(0))
+    treeItem(pm, 'Dummy.gain').setCheckState(0, Qt.CheckState.Checked)
+    x, y = pm.plotCharts[pm.currentPlot].plotCurves['Dummy.gain'].getData()
+    assert list(x) == [0.0, 2.0, 2.0, 3.0] and list(y) == [2.0, 2.0, 3.0, 3.0]

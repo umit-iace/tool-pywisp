@@ -188,15 +188,34 @@ def test_chart_save_image(makeChart, tmp_path, monkeypatch, ext, magic):
 
     # the image contains the complete data, not only the moving window
     plotted = {}
-    def plot(dataPoints):
+    def plot(dataPoints, *args):
         plotted.update(dataPoints)
-        return plotDataPoints(dataPoints)
+        return plotDataPoints(dataPoints, *args)
     monkeypatch.setattr(plotchart, 'plotDataPoints', plot)
 
     fileName = tmp_path / f"chart.{ext}"
     chart.saveImage(str(fileName))
     assert fileName.read_bytes().startswith(magic)
     np.testing.assert_array_equal(plotted['a'].time, [0.5, 1.0, 5.0])
+
+
+def test_save_image_like_the_plot(makeChart, tmp_path, monkeypatch):
+    figs = []
+    monkeypatch.setattr(plotchart, 'plotDataPoints', lambda *args: figs.append(plotDataPoints(*args)) or figs[-1])
+    chart = makeChart()
+    chart.addCurve('a', DataPointBuffer([0.5, 1.0], [1.0, 2.0]))
+    chart.addCurve('b', DataPointBuffer([0.5, 1.0], [10.0, 20.0]))
+    chart.setOwnAxis('b', True)
+    chart.setCurveScale('b', 10)
+    chart.saveImage(str(tmp_path / "own.png"))
+    assert (tmp_path / "own.png").stat().st_size > 0
+    # own axis and scale of the plot, the buffer stays raw
+    main, own = figs[0].axes
+    assert [line.get_label() for line in main.get_lines()] == ['a']
+    (line,), = [own.get_lines()]
+    assert line.get_label() == 'b ×10' and own.get_ylabel() == 'b ×10'
+    assert list(line.get_ydata()) == [100.0, 200.0]
+    assert list(chart.buffers['b'].values) == [10.0, 20.0]
 
 
 def test_plot_data_points_starts_at_zero():
@@ -374,3 +393,33 @@ def test_moving_window_follows_curves_with_own_axis(makeChart, qtbot, own):
         qtbot.wait(20)
         lo, hi = viewBox.viewRange()[0]
         assert lo == pytest.approx(end - 10.1, abs=1) and hi == pytest.approx(end, abs=1)
+
+
+def test_curve_scale(makeChart):
+    from pywisp.buffer import DataPointBuffer
+    chart = makeChart(MovingWindowEnable=False)
+    buf = DataPointBuffer()
+    for i in range(5):
+        buf.addValue(float(i), float(i))
+    chart.addCurve('a', buf)
+    chart.setOwnAxis('a', True)
+    chart.setCurveScale('a', 2.5)
+    assert list(chart.plotCurves['a'].getData()[1]) == [2.5 * i for i in range(5)]
+    assert chart.curveLabel('a') == 'a \u00d72.5' and chart.curveAxis('a').labelText == 'a \u00d72.5'
+    assert list(buf.values) == [0.0, 1.0, 2.0, 3.0, 4.0]
+    # kept when the curve is removed and shown again
+    chart.removeCurve('a')
+    chart.addCurve('a', buf)
+    assert chart.curveScale('a') == 2.5 and chart.plotCurves['a'].getData()[1][-1] == 10.0
+    chart.setCurveScale('a', 1)
+    assert chart.curveLabel('a') == 'a'
+
+
+def test_update_curves_with_another_buffer(makeChart, monkeypatch):
+    # e.g. another measurement or rebuilt parameter buffers, the cached samples of the old one are dropped
+    chart = makeChart(MovingWindowEnable=False)
+    monkeypatch.setattr(chart, '_sampleStep', lambda x: 1)
+    chart.addCurve('a', DataPointBuffer([0.0, 1.0, 2.0], [1.0, 1.0, 1.0]))
+    chart.updateCurves({'a': DataPointBuffer([0.0, 3.0, 4.0, 5.0], [5.0, 5.0, 6.0, 6.0])})
+    x, y = curveData(chart, 'a')
+    assert list(x) == [0.0, 3.0, 4.0, 5.0] and list(y) == [5.0, 5.0, 6.0, 6.0]

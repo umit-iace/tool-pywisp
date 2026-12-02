@@ -143,3 +143,21 @@ def test_export_csv_measurement_buffers(qtbot, tmp_path):
 def test_plot_array_one_line_per_element(arrayDataPoints):
     fig = plotDataPoints(arrayDataPoints)
     assert [line.get_label() for line in fig.axes[0].get_lines()] == ['a', 'v.1', 'v.2', 'v.3']
+
+
+def test_plot_own_axes(dataPoints):
+    names = list(dataPoints)
+    fig = plotDataPoints(dataPoints, ownAxes={names[0]}, colors={names[0]: '#ff0000'})
+    assert len(fig.axes) == 2
+    main, twin = fig.axes
+    assert [line.get_label() for line in twin.lines] == [names[0]]
+    assert names[0] not in [line.get_label() for line in main.lines]
+    assert twin.lines[0].get_color() == '#ff0000'
+    assert len(main.get_legend().get_texts()) == len(dataPoints)
+
+
+def test_plot_several_own_axes_are_offset(dataPoints):
+    fig = plotDataPoints(dataPoints, ownAxes=set(dataPoints))
+    assert len(fig.axes) == 1 + len(dataPoints)
+    positions = [ax.spines['right'].get_position()[1] for ax in fig.axes[1:]]
+    assert positions == sorted(set(positions))
