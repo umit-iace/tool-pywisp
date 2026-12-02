@@ -1,0 +1,28 @@
+{#- switches between the versions on GitHub Pages, each one is a folder next to versions.json,
+    see .github/workflows/docs.yml -#}
+{%- if docsVersion %}
+<div class="versions">
+  <h3>Version</h3>
+  <select id="docs-version" aria-label="Documentation version" hidden></select>
+</div>
+<script>
+  (function () {
+    // the folder of this version, versions.json lies next to it
+    var root = new URL("{{ pathto(master_doc) }}", window.location.href);
+    var select = document.getElementById("docs-version");
+    fetch(new URL("../versions.json", root)).then(function (response) {
+      return response.ok ? response.json() : [];
+    }).then(function (versions) {
+      versions.forEach(function (version) {
+        var option = new Option(version.title, version.name, false, version.name === "{{ docsVersion }}");
+        select.add(option);
+      });
+      select.hidden = !versions.length;
+    });
+    select.addEventListener("change", function () {
+      // the start page of the other version, a page of this one may not exist there
+      window.location.href = new URL("../" + select.value + "/", root).href;
+    });
+  })();
+</script>
+{%- endif %}

@@ -156,7 +156,7 @@ To use the widgets, either right click in the ``Remote`` dock container in the G
 select ``Add widget`` and follow the wizard, or manually define them under the ``Remote`` part
 of your experiment configuration (an ``.sreg`` as explained below) like so:
 
-.. literalinclude:: ../../examples/tcp/bur/client/default.sreg
+.. literalinclude:: ../../examples/bur/client/default.sreg
    :language: yaml
    :lines: 23-45
 

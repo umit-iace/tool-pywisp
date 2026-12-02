@@ -47,9 +47,13 @@ include = ["pywisp*"]
 pywisp = ["resources/*.yaml", "resources/icons/*"]
 
 [dependency-groups]
-dev = [
+# only what the documentation build needs, e.g. in .github/workflows/docs.yml
+docs = [
     "sphinx",
     "sphinxcontrib-mermaid>=2.1.1",
+]
+dev = [
+    { include-group = "docs" },
     "pytest",
     "pytest-qt",
     "pytest-cov",
@@ -69,7 +73,7 @@ source = ["pywisp"]
 [tool.ruff]
 line-length = 120
 extend-exclude = [
-    "examples/tcp/bur",
+    "examples/bur",
 ]
 
 [tool.ruff.lint]

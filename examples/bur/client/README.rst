@@ -16,7 +16,7 @@ Usage
 Set the ip of the PLC in ``connection.py`` (``127.0.0.1`` for ARsim on the same pc) and run the client from its
 folder::
 
-    cd examples/tcp/bur/client
+    cd examples/bur/client
     uv run python main.py
 
 Communication

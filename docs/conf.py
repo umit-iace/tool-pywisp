@@ -4,7 +4,10 @@ import sys
 import os
 import sphinx
 
-import pywisp
+# autodoc imports the widgets, build servers have no display
+os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+
+import pywisp  # noqa: E402
 
 cwd = os.getcwd()
 project_root = os.path.dirname(cwd)
@@ -20,7 +23,6 @@ extensions = [
     'sphinx.ext.autodoc',
     'sphinx.ext.todo',
     'sphinx.ext.viewcode',
-    'sphinx.ext.imgmath',
     'sphinxcontrib.mermaid',
 ]
 
@@ -86,6 +88,7 @@ html_sidebars = {
         'navigation.html',
         'relations.html',  # needs 'show_related': True theme option to display
         'searchbox.html',
+        'versions.html',
     ]
 }
 
@@ -100,3 +103,7 @@ html_favicon = "../pywisp/resources/icons/icon.ico"
 
 # Output file base name for HTML help builder.
 htmlhelp_basename = 'pywispdoc'
+
+# the version the switcher in the sidebar marks as shown, its folder on GitHub Pages ("master" or the release tag),
+# set by .github/workflows/docs.yml, a local build has no switcher
+html_context = {'docsVersion': os.environ.get('DOCS_VERSION', '')}

@@ -24,10 +24,10 @@ From the repository root:
 
 .. code-block:: powershell
 
-    uv run python examples/tcp/bur/test/arsim_test.py                               # build, ARsim, test, stop ARsim
-    uv run python examples/tcp/bur/test/arsim_test.py --skip-build --keep-running   # reuse the last build, keep ARsim
-    uv run python examples/tcp/bur/test/arsim_test.py --target-ip 10.0.0.2         # build for and install on the PLC
-    uv run python examples/tcp/bur/test/arsim_test.py --test-only --host 10.0.0.2   # test a running server only
+    uv run python examples/bur/test/arsim_test.py                               # build, ARsim, test, stop ARsim
+    uv run python examples/bur/test/arsim_test.py --skip-build --keep-running   # reuse the last build, keep ARsim
+    uv run python examples/bur/test/arsim_test.py --target-ip 10.0.0.2         # build for and install on the PLC
+    uv run python examples/bur/test/arsim_test.py --test-only --host 10.0.0.2   # test a running server only
 
 ``--install-mode ForceInitialInstallation`` reinstalls everything on the PLC if the consistent install fails.
 The exit code is the number of failed tests, 1 if build, transfer or start failed, so the script can run in CI.
@@ -50,8 +50,8 @@ With ``--keep-running`` ARsim keeps running after the test and the client connec
 
 .. code-block:: powershell
 
-    uv run python examples/tcp/bur/test/arsim_test.py --skip-build --keep-running
-    cd examples/tcp/bur/client
+    uv run python examples/bur/test/arsim_test.py --skip-build --keep-running
+    cd examples/bur/client
     uv run python main.py
 
 The server serves one client at a time: while pyWisp is connected the test fails, and right after the test it may

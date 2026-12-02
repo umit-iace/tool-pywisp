@@ -7,10 +7,10 @@ Talks raw TCP (81-byte chunks: 1 id + 80 payload) with pywisp.min for the contro
 Build and ARsim need Windows with Automation Studio 4.4 (BR.AS.Build.exe) and PVI (PVITransfer.exe),
 the test alone runs anywhere (``--test-only``). From the repository root:
 
-    uv run python examples/tcp/bur/test/arsim_test.py                        # build, ARsim, test, stop ARsim
-    uv run python examples/tcp/bur/test/arsim_test.py --skip-build --keep-running
-    uv run python examples/tcp/bur/test/arsim_test.py --target-ip 10.0.0.2  # build for and install on the PLC
-    uv run python examples/tcp/bur/test/arsim_test.py --test-only --host 10.0.0.2
+    uv run python examples/bur/test/arsim_test.py                        # build, ARsim, test, stop ARsim
+    uv run python examples/bur/test/arsim_test.py --skip-build --keep-running
+    uv run python examples/bur/test/arsim_test.py --target-ip 10.0.0.2  # build for and install on the PLC
+    uv run python examples/bur/test/arsim_test.py --test-only --host 10.0.0.2
 
 Exit code = number of failed tests, 1 if build, transfer or start failed.
 """
