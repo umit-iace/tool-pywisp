@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import argparse
+import datetime
 import logging
 import os
 import shutil
@@ -28,8 +29,8 @@ except ImportError:
     from yaml import SafeLoader
 from PyQt6.QtCore import QSize, Qt, pyqtSlot, pyqtSignal, QModelIndex, QTimer, QCoreApplication, QLoggingCategory, QUrl
 from PyQt6.QtGui import QAction, QActionGroup, QBrush, QDesktopServices, QFontDatabase, QGuiApplication, QIcon, QKeySequence, QPalette, QPixmap
-from PyQt6.QtWidgets import QAbstractItemView, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow, QSizePolicy, QSplashScreen, QStatusBar, QTextEdit, QStyle, QStyleOptionToolButton, QStylePainter, QToolBar, QToolButton, \
-    QDockWidget, QTabWidget, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QAbstractItemView, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow, QMenu, QSizePolicy, QSplashScreen, QStatusBar, QTextEdit, QStyle, QStyleOptionToolButton, QStylePainter, QToolBar, QToolButton, \
+    QTreeWidget, QTreeWidgetItem,     QDockWidget, QTabWidget, QVBoxLayout, QWidget
 from PyQt6.QtWidgets import QMessageBox
 
 from .config import dumpExperiments, validateExperiments
@@ -289,11 +290,17 @@ class MainGui(QMainWindow):
         self.visComboBox.currentIndexChanged.connect(self.visualizerChanged)
 
         # lastmeas dock
-        self.lastMeasList = QListWidget(self)
+        self.lastMeasList = QTreeWidget(self)
+        self.lastMeasList.setHeaderLabels(["Experiment", "Start", "Duration"])
+        self.lastMeasList.setRootIsDecorated(False)
         self.lastMeasList.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.lastMeasList.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
         self.lastMeasDock.setWidget(self.lastMeasList)
         self.lastMeasList.itemDoubleClicked.connect(self.loadLastMeas)
+        self.lastMeasList.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.lastMeasList.customContextMenuRequested.connect(self._lastMeasContextMenu)
+        # folder of the measurement database, see _openStore
+        self._storeDir = None
         # all recorded measurements, each list item holds its measurement as user data
         self.measurements = self.session.measurements
 
@@ -510,6 +517,8 @@ class MainGui(QMainWindow):
             self._logger.error('No default.sreg found!')
         else:
             self.openExperiments(fileName)
+        # without a config file the measurements are stored in the working directory
+        self._openStore()
 
         # close splash screen
         if self.splashScreen is not None:
@@ -604,15 +613,104 @@ class MainGui(QMainWindow):
         """ the measurement shown in the gui or `None` """
         if self._currentLastMeasItem is None:
             return None
-        return self._currentLastMeasItem.data(Qt.ItemDataRole.UserRole)
+        return self._currentLastMeasItem.data(0, Qt.ItemDataRole.UserRole)
 
     def _measurementItem(self, measurement):
         """ the item of the given measurement in the list of measurements """
-        for row in range(self.lastMeasList.count()):
-            item = self.lastMeasList.item(row)
-            if item.data(Qt.ItemDataRole.UserRole) is measurement:
+        for row in range(self.lastMeasList.topLevelItemCount()):
+            item = self.lastMeasList.topLevelItem(row)
+            if item.data(0, Qt.ItemDataRole.UserRole) is measurement:
                 return item
         return None
+
+    def _addMeasurementItem(self, measurement):
+        """ adds an item holding the measurement as user data to the list of measurements """
+        item = QTreeWidgetItem()
+        item.setData(0, Qt.ItemDataRole.UserRole, measurement)
+        self._setMeasurementTexts(item)
+        self.lastMeasList.addTopLevelItem(item)
+        return item
+
+    def _setMeasurementTexts(self, item):
+        """ label, start and duration of the measurement of the item, aborted runs are marked """
+        measurement = item.data(0, Qt.ItemDataRole.UserRole)
+        running = measurement is self.session.runningMeasurement
+        if measurement.stopTime is None and not running:
+            label = f"{measurement.name} (aborted)"
+        else:
+            label = measurement.label()
+        start = datetime.datetime.fromtimestamp(measurement.startTime).strftime("%Y-%m-%d %H:%M:%S")
+        for col, text in enumerate([label, start, "" if running else f"{measurement.duration:.1f} s"]):
+            item.setText(col, text)
+
+    def _openStore(self):
+        """ opens the measurement database in the folder of the config file (cwd without one) and lists it """
+        path = os.path.dirname(os.path.abspath(self._configFile)) if self._configFile else os.getcwd()
+        if path == self._storeDir:
+            return
+        self._storeDir = path
+        current = self._currentMeasurement()
+        self.session.openStore(path)
+        self.lastMeasList.clear()
+        for measurement in self.measurements:
+            self._addMeasurementItem(measurement)
+        self._currentLastMeasItem = self._measurementItem(current) if current is not None else None
+        for col in range(self.lastMeasList.columnCount()):
+            self.lastMeasList.resizeColumnToContents(col)
+        if self.session.storeReadOnly:
+            self._askStoreTakeOver()
+
+    def _askStoreTakeOver(self):
+        """
+        Tells the user that another instance writes to the measurement database and offers to take over its lock.
+        :return: `True` if the lock was taken over
+        """
+        pid, host, app = self.session.storeLockOwner
+        box = QMessageBox(QMessageBox.Icon.Warning, "Measurements database",
+                          f"The measurements in {self._storeDir} are used by {app} (pid {pid} on {host}).\n"
+                          f"They are shown read-only and new measurements are not stored.\n\n"
+                          f"Take over the lock only if that program no longer runs.", parent=self)
+        takeOver = box.addButton("Take over lock", QMessageBox.ButtonRole.AcceptRole)
+        box.addButton(QMessageBox.StandardButton.Ignore)
+        box.exec()
+        if box.clickedButton() is not takeOver:
+            return False
+        if not self.session.takeOverStoreLock():
+            QMessageBox.warning(self, "Measurements database",
+                                "The lock cannot be taken over, the measurements stay read-only.")
+            return False
+        return True
+
+    def _lastMeasContextMenu(self, pos):
+        item = self.lastMeasList.itemAt(pos)
+        if item is None:
+            return
+        menu = QMenu(self)
+        act = menu.addAction("Delete", lambda: self.deleteLastMeas(item))
+        measurement = item.data(0, Qt.ItemDataRole.UserRole)
+        # another instance writes to a store opened read-only
+        act.setEnabled(measurement is not self.session.runningMeasurement and
+                       not (self.session.storeReadOnly and measurement.storeId is not None))
+        # shows which measurement the menu and the confirmation refer to, the list has no user selection
+        item.setSelected(True)
+        menu.exec(self.lastMeasList.viewport().mapToGlobal(pos))
+        self.lastMeasList.clearSelection()
+
+    def deleteLastMeas(self, item):
+        """
+        Deletes the measurement of an item from the list and the database after asking the user.
+        :return: `True` if deleted
+        """
+        measurement = item.data(0, Qt.ItemDataRole.UserRole)
+        answer = QMessageBox.question(self, "Delete measurement",
+                                      f"Delete measurement '{item.text(0)}' permanently?")
+        if answer != QMessageBox.StandardButton.Yes or not self.session.deleteMeasurement(measurement):
+            return False
+        self.lastMeasList.takeTopLevelItem(self.lastMeasList.indexOfTopLevelItem(item))
+        if item is self._currentLastMeasItem:
+            self._currentLastMeasItem = None
+            self.plotManager.showData({})
+        return True
 
     def exportDone(self, success):
         if success:
@@ -657,9 +755,7 @@ class MainGui(QMainWindow):
         self.actSendParameter.setDisabled(False)
         self.actSendChangedParameter.setDisabled(False)
 
-        item = QListWidgetItem(measurement.label())
-        item.setData(Qt.ItemDataRole.UserRole, measurement)
-        self.lastMeasList.addItem(item)
+        item = self._addMeasurementItem(measurement)
         self.lastMeasList.scrollToItem(item)
         self.copyLastMeas(item)
 
@@ -770,6 +866,7 @@ class MainGui(QMainWindow):
             self._experiments = experiments
             self._fileExperiments = fileExperiments
             self._configFile = os.path.abspath(fileName)
+            self._openStore()
             self._logger.info(f"Loading {len(self._experiments)} experiments")
             return [exp.get('Name', f"Experiment {idx + 1}") if isinstance(exp, dict) else f"Experiment {idx + 1}"
                     for idx, exp in enumerate(fileExperiments) if not any(exp is e for e in experiments)]
@@ -820,7 +917,7 @@ class MainGui(QMainWindow):
         self._currentExpListItem = self.experimentList.item(idx)
 
         self.setQListItemBold(self.experimentList, self._currentExpListItem, success)
-        self.setQListItemBold(self.lastMeasList, self._currentExpListItem, success)
+        self._setLastMeasItemBold(None, success)
 
         dataPointNames = self.exp.getDataPoints()
 
@@ -930,7 +1027,7 @@ class MainGui(QMainWindow):
         self._currentExpListItem = item
 
         self.setQListItemBold(self.experimentList, item, success)
-        self.setQListItemBold(self.lastMeasList, item, success)
+        self._setLastMeasItemBold(None, success)
 
         dataPointNames = self.exp.getDataPoints()
 
@@ -982,6 +1079,7 @@ class MainGui(QMainWindow):
         self.connectionManager.shutdown()
         self.stopGamepad()
         self.plotManager.waitForExport()
+        self.session.closeStore()
         logging.getLogger().removeHandler(self.textLogger)
         super().closeEvent(QCloseEvent)
 
@@ -1014,7 +1112,7 @@ class MainGui(QMainWindow):
         """ removes the item of a measurement that is not kept """
         item = self._measurementItem(measurement)
         if item is not None:
-            self.lastMeasList.takeItem(self.lastMeasList.row(item))
+            self.lastMeasList.takeTopLevelItem(self.lastMeasList.indexOfTopLevelItem(item))
 
     #: colors of the traffic light
     LED_COLORS = {'red': '#d9534f', 'yellow': '#f0ad4e', 'green': '#5cb85c'}
@@ -1207,11 +1305,11 @@ class MainGui(QMainWindow):
         """ shows the end of the run in the label of the measurement """
         item = self._measurementItem(measurement)
         if item is not None:
-            item.setText(measurement.label())
+            self._setMeasurementTexts(item)
 
     def copyLastMeas(self, item):
         self._currentLastMeasItem = item
-        measurement = item.data(Qt.ItemDataRole.UserRole)
+        measurement = item.data(0, Qt.ItemDataRole.UserRole)
 
         dataPointNames = self.exp.getDataPoints()
         dataPointBuffers = measurement.dataPointBuffers
@@ -1220,10 +1318,11 @@ class MainGui(QMainWindow):
 
         self.plotManager.showData(dataPointBuffers)
 
-    def loadLastMeas(self, item):
+    def loadLastMeas(self, item, column=0):
         """
-        Loads the measurement data from the measurement dict by given item from last measurement list
-        :param item: last measurement list item
+        Shows a past measurement, a measurement listed by the database is loaded first
+        :param item: item of the list of measurements
+        :param column: clicked column, unused
         """
         if self.isConnected and self.actStopExperiment.isEnabled():
             self._logger.info("stop the running experiment to view past measurements")
@@ -1233,16 +1332,28 @@ class MainGui(QMainWindow):
         # the remote widgets belong to the experiments, not to past measurements
         self.remotePanel.setExperimentConfig(None)
 
-        measurement = item.data(Qt.ItemDataRole.UserRole)
+        measurement = item.data(0, Qt.ItemDataRole.UserRole)
         if measurement is None:
-            self._logger.error(f"loadLastMeas(): No measurement stored for '{item.text()}'")
+            self._logger.error(f"loadLastMeas(): No measurement stored for '{item.text(0)}'")
+            return False
+        if not self.session.loadMeasurement(measurement):
+            QMessageBox.warning(self, "Load measurement",
+                                f"Cannot load measurement '{item.text(0)}', see the log for details.")
             return False
         self._currentLastMeasItem = item
-        self._logger.info(f"Restore of measurement '{item.text()}'")
+        self._logger.info(f"Restore of measurement '{item.text(0)}'")
 
-        success = self.exp.setExperiment(measurement.experiment)
+        try:
+            success = self.exp.setExperiment(measurement.experiment)
+        except Exception as e:
+            # e.g. the modules of the experiment changed since the measurement
+            self._logger.error(f"Cannot apply the experiment of measurement '{item.text(0)}': {e}")
+            success = False
+        if not success:
+            QMessageBox.warning(self, "Load measurement", f"The experiment of measurement '{item.text(0)}' cannot "
+                                                          f"be applied, its data is shown without it.")
 
-        self.setQListItemBold(self.lastMeasList, item, success)
+        self._setLastMeasItemBold(item, success)
         self.setQListItemBold(self.experimentList, item, success)
 
         dataPointNames = self.exp.getDataPoints()
@@ -1260,6 +1371,15 @@ class MainGui(QMainWindow):
         :param dataPointNames: list of data point names
         """
         self.plotManager.updateDataPoints(dataPointNames)
+
+    def _setLastMeasItemBold(self, item, state=True):
+        """ shows the item of the list of measurements in bold, the others not, `None` for none """
+        for row in range(self.lastMeasList.topLevelItemCount()):
+            other = self.lastMeasList.topLevelItem(row)
+            for col in range(self.lastMeasList.columnCount()):
+                font = other.font(col)
+                font.setBold(other is item and state)
+                other.setFont(col, font)
 
     def setQListItemBold(self, qList=None, item=None, state=True):
         """
@@ -1327,6 +1447,7 @@ class MainGui(QMainWindow):
         self._configFile = fileName
         self._backedUpFiles.add(fileName)
         self._logger.info(f"Saved experiments to {fileName}")
+        self._openStore()
         return True
 
     def _storeParameters(self):

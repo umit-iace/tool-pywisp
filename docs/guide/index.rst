@@ -188,6 +188,27 @@ that could not be loaded are written unchanged. Since comments and formatting of
 kept as ``.sreg.bak`` before it is overwritten for the first time. To only export the widgets of the current
 experiment, ``Copy remote source`` in the context menu copies them to the clipboard.
 
+Measurements database
+---------------------
+
+Measurements are stored in ``measurements.db`` (SQLite) in the folder of the loaded ``.sreg`` file, in the working
+directory if none is loaded. Opening or saving experiments in another folder switches to the database there. The list
+``Last Measurements`` shows experiment, start time and duration of the stored measurements, their data is loaded
+when a measurement is restored with a double click. A running measurement is written every 5 s and when it stops,
+so after a crash it is listed as ``(aborted)`` with the data written up to then. ``Delete`` in the context menu
+removes a finished measurement permanently.
+
+The tables are ``measurement`` (one row per run: number, name, start/stop time, duration and the experiment as JSON),
+``parameter`` (the settings confirmed by the rig with their time) and ``chunk`` (the samples of each data point as
+float64 blocks). The schema version is kept in ``PRAGMA user_version``.
+
+One instance writes to a folder, it holds the lock file ``measurements.db.lock``. Another instance on the same folder
+shows the measurements read-only and does not store its own, it offers to take over the lock if the first one no
+longer runs.
+
+To store measurements elsewhere, register a subclass of :class:`pywisp.store.MeasurementStore` with
+:func:`pywisp.registerMeasurementStore` before starting the gui.
+
 Heartbeat
 ---------
 

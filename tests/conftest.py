@@ -16,6 +16,13 @@ def isolatedSettings(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
 
 
+@pytest.fixture(autouse=True)
+def noModalMessageBox(monkeypatch):
+    """ message boxes built by hand (e.g. a second gui on a locked measurement database) close unanswered """
+    from PyQt6.QtWidgets import QMessageBox
+    monkeypatch.setattr(QMessageBox, "exec", lambda box: 0)
+
+
 @pytest.fixture
 def cleanRegistry(monkeypatch):
     """ provide an empty registry for the duration of a test """

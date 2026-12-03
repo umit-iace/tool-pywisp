@@ -14,6 +14,7 @@ from .connection import *
 from .experimentModules import *
 from .experiments import *
 from .registry import *
+from .store import *
 from .utils import *
 from .session import *
 

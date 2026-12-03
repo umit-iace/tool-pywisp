@@ -5,7 +5,7 @@ from .connection import Connection
 class Registry(dict):
     # keyed by the name of the base class, so the core does not import the visualizers (QtWidgets)
     def __init__(self):
-        super().__init__(ExperimentModule={}, Connection={}, Visualizer={})
+        super().__init__(ExperimentModule={}, Connection={}, Visualizer={}, MeasurementStore={})
 
     def register(self, type, mod):
         if not issubclass(mod, type):
@@ -48,6 +48,22 @@ def getRegisteredConnections():
     :return: list of connection classes
     """
     return _registry['Connection']
+
+
+def registerMeasurementStore(storeCls):
+    """
+    hook to register the store persisting the measurements (default: :class:`pywisp.store.SqliteStore`)
+    :param storeCls: subclass of :class:`pywisp.store.MeasurementStore`
+    """
+    from .store import MeasurementStore
+    _registry.register(MeasurementStore, storeCls)
+
+def getMeasurementStoreClass():
+    """
+    :return: the registered measurement store class (the first one), else :class:`pywisp.store.SqliteStore`
+    """
+    from .store import SqliteStore
+    return next(iter(_registry['MeasurementStore'].values()), SqliteStore)
 
 
 def registerVisualizer(visCls):

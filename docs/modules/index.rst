@@ -22,6 +22,7 @@ access any PyWisp module, or use this contents:
     min
     registry
     session
+    store
     utils
     visualization
     widgets

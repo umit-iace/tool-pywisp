@@ -8,12 +8,15 @@ buffers of the running measurement. It only uses QtCore and runs under a ``QCore
 (:class:`pywisp.MainGui`) reacts to its signals.
 """
 import logging
+import os
+import sqlite3
 
-from PyQt6.QtCore import QObject, pyqtSignal
+from PyQt6.QtCore import QLockFile, QObject, QTimer, pyqtSignal
 
 from .connectionManager import ConnectionManager
 from .experiments import ExperimentInteractor, rigStopReason
 from .measurement import Measurement, addDataPointValue
+from .registry import getMeasurementStoreClass
 
 __all__ = ["Session"]
 
@@ -51,6 +54,11 @@ class Session(QObject):
     #: the experiment was not started, since the rig did not confirm the parameters
     startAborted = pyqtSignal(str)
 
+    #: [ms] interval the data of the running measurement is written to the store
+    STORE_INTERVAL = 5000
+    #: file name of the measurement database in the folder given to :meth:`openStore`
+    STORE_FILE = "measurements.db"
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self._logger = logging.getLogger(self.__class__.__name__)
@@ -77,8 +85,21 @@ class Session(QObject):
 
         #: interval of the heartbeat [ms] of the run, 0 disables it, see :meth:`start`
         self.heartbeatTime = 0
-        #: all recorded measurements
+        #: all recorded measurements, those of the store as stubs until loaded
         self.measurements = []
+        #: store persisting the measurements, `None` if they are kept in memory only, see :meth:`openStore`
+        self.store = None
+        #: the store is open read-only, since another instance writes to it, see :meth:`openStore`
+        self.storeReadOnly = False
+        #: (pid, host name, app name) of the instance writing to the store opened read-only, else `None`
+        self.storeLockOwner = None
+        self._storeLock = None
+        self._storePath = None
+        self._storeErrors = set()
+        # writes the new data of the running measurement to the store
+        self._storeTimer = QTimer(self)
+        self._storeTimer.setInterval(self.STORE_INTERVAL)
+        self._storeTimer.timeout.connect(self._appendToStore)
         #: the measurement of the run, `None` if none runs
         self.runningMeasurement = None
         #: buffers the data of the run is stored in, kept after the run ended until :meth:`stop`
@@ -174,7 +195,8 @@ class Session(QObject):
         :param expected: the frames the rig has to report with the start, see
             :meth:`ConnectionManager.expectStart`, none after a confirmed sync
         """
-        measurement = Measurement(len(self.measurements) + 1, self.exp.getExperiment(), self.exp.getDataPoints())
+        number = max((m.number for m in self.measurements), default=0) + 1
+        measurement = Measurement(number, self.exp.getExperiment(), self.exp.getDataPoints())
         self.measurements.append(measurement)
         self.runningMeasurement = measurement
         self.currentBuffers = measurement.dataPointBuffers
@@ -189,6 +211,8 @@ class Session(QObject):
         rig = self.exp.rigSettings or {}
         measurement.logParameters(0.0, [(module, key, value) for module in measurement.experiment if module in rig
                                         for key, value in rig[module].items()])
+        self._storeCall('create', measurement)
+        self._storeTimer.start()
 
     def stop(self):
         """ stops the experiment and the checks of the rig, the buffers of the run are detached afterwards """
@@ -315,6 +339,8 @@ class Session(QObject):
         self.measurements.remove(measurement)
         if self.runningMeasurement is measurement:
             self.runningMeasurement = None
+            self._storeTimer.stop()
+        self._storeCall('delete', measurement)
         self.measurementDropped.emit(measurement)
 
     def _onExpFinished(self):
@@ -327,6 +353,8 @@ class Session(QObject):
             return
         measurement.finish()
         self.runningMeasurement = None
+        self._storeTimer.stop()
+        self._storeCall('finish', measurement)
         self.measurementFinished.emit(measurement)
 
     def _onRigStopped(self, reason=0):
@@ -393,3 +421,134 @@ class Session(QObject):
         if key not in self._dataWarnings:
             self._dataWarnings.add(key)
             self._logger.warning(msg)
+
+    def openStore(self, dirPath):
+        """
+        Opens the measurement database in a folder (see :attr:`STORE_FILE`) and lists its measurements in
+        :attr:`measurements` instead of the previous ones, a running measurement moves to the new store.
+        One instance writes to a folder, it holds the lock file `<database>.lock`, others open it read-only
+        (:attr:`storeReadOnly`) and keep their measurements in memory only.
+        :param dirPath: folder of the database
+        :return: `True` if the store is open, otherwise the measurements are kept in memory only
+        """
+        running = self.runningMeasurement
+        if running is not None:
+            self._storeCall('delete', running)
+        self.closeStore()
+        self._storeErrors = set()
+        path = os.path.join(dirPath, self.STORE_FILE)
+        lock = QLockFile(path + ".lock")
+        # never take over the lock of a running instance, the lock of a crashed one is removed by QLockFile
+        lock.setStaleLockTime(0)
+        self.storeReadOnly = not lock.tryLock(0)
+        if self.storeReadOnly:
+            self.storeLockOwner = tuple(lock.getLockInfo()[1:])
+            pid, host, app = self.storeLockOwner
+            self._logger.warning(f"{path} is used by {app} (pid {pid} on {host}), its measurements are shown "
+                                 f"read-only, new measurements are not stored")
+        store = getMeasurementStoreClass()()
+        try:
+            store.open(path, readOnly=self.storeReadOnly)
+            stubs = store.list()
+        except (sqlite3.Error, OSError, RuntimeError) as e:
+            store.close()
+            lock.unlock()
+            self.storeReadOnly, self.storeLockOwner = False, None
+            self._logger.warning(f"Measurements are not stored, cannot open {path}: {e}")
+            stubs = []
+        else:
+            self.store = store
+            self._storeLock = lock
+            self._storePath = path
+        # the gui shares this list
+        self.measurements[:] = stubs + ([running] if running is not None else [])
+        if running is not None:
+            self._storeCall('create', running)
+        return self.store is not None
+
+    def closeStore(self):
+        """ writes the data of the running measurement and closes the store """
+        if self.store is None:
+            return
+        self._appendToStore()
+        try:
+            self.store.close()
+        except sqlite3.Error as e:
+            self._logger.error(f"Cannot close the measurement database: {e}")
+        self.store = None
+        self._storeLock.unlock()
+        self._storeLock = None
+        self.storeReadOnly, self.storeLockOwner = False, None
+
+    def takeOverStoreLock(self):
+        """
+        Removes the lock of the other instance from the store opened read-only and opens it for writing, the
+        measurements recorded meanwhile are stored then. Only for a lock the user checked to be left over.
+        :return: `True` if the store is writable now
+        """
+        if self.store is None or not self.storeReadOnly:
+            return self.store is not None
+        self._storeLock.removeStaleLockFile()
+        if not self._storeLock.tryLock(0):
+            self._logger.warning("Cannot take over the lock of the measurement database")
+            return False
+        try:
+            self.store.open(self._storePath)
+        except (sqlite3.Error, OSError, RuntimeError) as e:
+            self._logger.warning(f"Measurements are not stored, cannot open {self._storePath}: {e}")
+            self.store = None
+            self._storeLock.unlock()
+            self._storeLock = None
+            self.storeReadOnly, self.storeLockOwner = False, None
+            return False
+        self.storeReadOnly, self.storeLockOwner = False, None
+        for measurement in self.measurements:
+            if measurement.storeId is None:
+                self._storeCall('create', measurement)
+        return True
+
+    def loadMeasurement(self, measurement):
+        """
+        Loads the data and parameters of a measurement listed by the store.
+        :return: `True` if the measurement is loaded
+        """
+        return measurement.loaded or self._storeCall('load', measurement)
+
+    def deleteMeasurement(self, measurement):
+        """
+        Removes a measurement from the store and from :attr:`measurements`, the running one is kept.
+        :return: `True` if deleted
+        """
+        if measurement is self.runningMeasurement:
+            self._logger.warning("The running measurement cannot be deleted")
+            return False
+        if measurement.storeId is not None and not self._storeCall('delete', measurement):
+            return False
+        self.measurements.remove(measurement)
+        return True
+
+    def _appendToStore(self):
+        if self.runningMeasurement is not None:
+            self._storeCall('append', self.runningMeasurement)
+
+    def _storeCall(self, action, measurement):
+        """
+        Calls the store, errors are logged once per action and never stop a run, the data stays in memory.
+        :param action: name of the method of the store
+        :return: `True` if successful
+        """
+        # nothing to update of a measurement that is not stored, e.g. after its creation failed
+        if self.store is None or (action != 'create' and measurement.storeId is None):
+            return False
+        if self.storeReadOnly and action != 'load':
+            return False
+        try:
+            getattr(self.store, action)(measurement)
+        except (sqlite3.Error, OSError) as e:
+            if action == 'create':
+                measurement.storeId = None
+            if action not in self._storeErrors:
+                self._storeErrors.add(action)
+                self._logger.error(f"Measurement database: {action} failed: {e}")
+            return False
+        return True

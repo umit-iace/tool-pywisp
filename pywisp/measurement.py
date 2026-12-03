@@ -3,6 +3,8 @@
 Measurements recorded by running an experiment.
 """
 import copy
+import datetime
+import hashlib
 import time
 
 from .buffer import DataPointBuffer
@@ -56,11 +58,34 @@ class Measurement:
         self.experiment = copy.deepcopy(experiment)
         self.dataPointBuffers = {name: DataPointBuffer() for name in dataPointNames}
         self.startTime = time.time()
+        #: id of the measurement in the measurement store, `None` if not stored
+        self.storeId = None
+        #: `False` for stubs listed by a store, their buffers and parameters are empty until loaded
+        self.loaded = True
         self.stopTime = None
         #: values of the settings confirmed by the rig: {'Module.setting': [(time, value), ...]}
         self.parameters = {}
         #: [s] time of the last received data, changed parameters are logged at this time
         self.lastTime = 0.0
+
+    @property
+    def hash(self):
+        """ 8 hex digits identifying the measurement, sha1 of its start time (ISO, with microseconds) """
+        iso = datetime.datetime.fromtimestamp(self.startTime).isoformat(timespec='microseconds')
+        return hashlib.sha1(iso.encode()).hexdigest()[:8]
+
+    @property
+    def duration(self):
+        """ [s] measured time """
+        return self.lastTime
+
+    @classmethod
+    def stub(cls, number, experiment, startTime, stopTime, lastTime):
+        """ measurement without data as listed by a store, see :attr:`loaded` """
+        meas = cls(number, experiment, [])
+        meas.startTime, meas.stopTime, meas.lastTime = startTime, stopTime, lastTime
+        meas.loaded = False
+        return meas
 
     def logParameters(self, t, changes):
         """
@@ -107,5 +132,5 @@ class Measurement:
 
     def label(self):
         """ text shown in the list of measurements """
-        text = f"{self.number}: {self.name}"
+        text = self.name
         return text + " ~current~" if self.running else text

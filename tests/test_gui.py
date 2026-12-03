@@ -11,18 +11,20 @@ import stat
 import subprocess
 import sys
 import textwrap
+import sqlite3
+import time
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 import yaml
-from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, QPointF, Qt
+from PyQt6.QtCore import QCoreApplication, QEvent, QLockFile, QPoint, QPointF, Qt
 from PyQt6.QtGui import QGuiApplication, QMouseEvent
-from PyQt6.QtWidgets import QApplication, QDockWidget, QFileDialog, QLabel, QPushButton, QTabBar, QWidget
+from PyQt6.QtWidgets import QApplication, QDockWidget, QFileDialog, QLabel, QMenu, QMessageBox, QPushButton, QTabBar, QWidget
 
 import pywisp as pw
 from pywisp.connectionManager import ConnectionManager
-from pywisp.measurement import elementName
+from pywisp.measurement import Measurement, elementName
 from pywisp.widgets.remote import MovableMultiButton, MovablePushButton, MovableSlider, MovableSwitch, MovableWidget
 from test_status import statusFrame
 
@@ -981,7 +983,7 @@ def test_save_stores_the_parameters(gui, tmp_path):
 def test_save_after_last_measurement_keeps_the_parameters(gui, tmp_path):
     startExperiment(gui)
     gui.stopExperiment()
-    gui.loadLastMeas(gui.lastMeasList.item(0))
+    gui.loadLastMeas(gui.lastMeasList.topLevelItem(0))
     gui.exp.setParameter('Dummy', 'gain', 7.0)
     assert gui.saveExperiments()
     assert savedExperiments(tmp_path / "default.sreg")[0]['Dummy'] == {'gain': 2.0}
@@ -1033,31 +1035,31 @@ def test_frames_go_to_the_active_connection(gui):
 
 def test_measurement_list(gui):
     startExperiment(gui)
-    item = gui.lastMeasList.item(0)
-    measurement = item.data(Qt.ItemDataRole.UserRole)
+    item = gui.lastMeasList.topLevelItem(0)
+    measurement = item.data(0, Qt.ItemDataRole.UserRole)
     assert measurement is gui.measurements[0] and measurement.running
-    assert item.text() == "1: First ~current~"
+    assert item.text(0) == "First ~current~"
     assert gui.session.currentBuffers is measurement.dataPointBuffers
 
     gui.stopExperiment()
     assert not measurement.running
-    assert item.text() == "1: First"
+    assert item.text(0) == "First"
 
     startExperiment(gui)
-    assert gui.lastMeasList.item(1).text() == "2: First ~current~"
+    assert gui.lastMeasList.topLevelItem(1).text(0) == "First ~current~"
     gui.stopExperiment()
 
 
 def test_running_measurement_does_not_depend_on_the_text(gui):
     startExperiment(gui)
-    gui.lastMeasList.item(0).setText("renamed")
+    gui.lastMeasList.topLevelItem(0).setText(0, "renamed")
     with mock.patch.object(gui.exp, 'sendParameterExperiment') as send:
         gui.sendParameter()
     send.assert_called_once()
     gui.stopExperiment()
     # the measurement is finished although its text has changed
     assert not gui.measurements[0].running
-    assert gui.lastMeasList.item(0).text() == "1: First"
+    assert gui.lastMeasList.topLevelItem(0).text(0) == "First"
 
 
 def test_parameters_only_go_to_the_shown_running_experiment(gui, caplog):
@@ -1065,7 +1067,7 @@ def test_parameters_only_go_to_the_shown_running_experiment(gui, caplog):
     gui.stopExperiment()
     startExperiment(gui)
     # show the first, finished measurement while the second one runs
-    gui._currentLastMeasItem = gui.lastMeasList.item(0)
+    gui._currentLastMeasItem = gui.lastMeasList.topLevelItem(0)
     with mock.patch.object(gui.exp, 'sendChangedParameterExperiment') as send:
         gui.sendChangedParameter()
     send.assert_not_called()
@@ -1085,10 +1087,184 @@ def test_load_last_measurement(gui):
 
     # switch to the second experiment, then restore the measurement of the first one
     gui.experimentDoubleClicked(gui.experimentList.item(1))
-    gui.loadLastMeas(gui.lastMeasList.item(0))
+    gui.loadLastMeas(gui.lastMeasList.topLevelItem(0))
     assert gui.exp.getExperiment()['Name'] == 'First'
     assert gui._currentMeasurement() is gui.measurements[0]
     assert list(gui.plotManager.currentBuffers()['x'].values) == [1.0]
+
+
+def test_measurement_columns(gui):
+    assert gui.lastMeasList.columnCount() == 3
+    startExperiment(gui)
+    gui.updateData([frame(1500, 1.0)])
+    item = gui.lastMeasList.topLevelItem(0)
+    assert item.text(2) == ""
+    gui.stopExperiment()
+    assert item.text(1).startswith(time.strftime("%Y-"))
+    assert item.text(2) == "1.5 s"
+
+
+def test_measurements_database_next_to_the_config(gui, tmp_path):
+    assert gui.session.store is not None and (tmp_path / "measurements.db").is_file()
+
+
+def test_measurement_is_stored(gui, qtbot, monkeypatch):
+    startExperiment(gui)
+    gui.updateData([frame(1000, 1.0)])
+    gui.session._appendToStore()
+    gui.updateData([frame(2000, 2.0)])
+    gui.stopExperiment()
+    # a crash while the second one runs, the database keeps what was written
+    startExperiment(gui)
+
+    restarted = pw.MainGui()
+    qtbot.addWidget(restarted)
+    first, second = restarted.measurements
+    assert not first.loaded and first.number == 1 and first.stopTime is not None
+    # the second one was still running when the gui closed
+    assert restarted.lastMeasList.topLevelItem(1).text(0) == "First (aborted)"
+    restarted.loadLastMeas(restarted.lastMeasList.topLevelItem(0))
+    assert first.loaded and list(first.dataPointBuffers['x'].values) == [1.0, 2.0]
+    assert list(restarted.plotManager.currentBuffers()['x'].values) == [1.0, 2.0]
+    # the first gui still writes to the folder, the second one does not delete or store anything
+    assert restarted.session.storeReadOnly
+    menus = []
+    monkeypatch.setattr(QMenu, 'exec', lambda menu, *args: menus.append(menu))
+    item = restarted.lastMeasList.topLevelItem(0)
+    restarted._lastMeasContextMenu(restarted.lastMeasList.visualItemRect(item).center())
+    assert not menus[0].actions()[0].isEnabled()
+    # the numbering continues
+    startExperiment(restarted)
+    assert restarted.measurements[-1].number == 3 and restarted.measurements[-1].storeId is None
+    restarted.stopExperiment()
+    assert len(gui.session.store.list()) == 2
+
+
+def test_running_measurement_is_written_periodically(gui):
+    startExperiment(gui)
+    gui.updateData([frame(1000, 1.0)])
+    gui.session._appendToStore()
+    stored = gui.session.store.list()[0]
+    assert stored.lastTime == 1.0 and stored.stopTime is None
+    gui.session.store.load(stored)
+    assert list(stored.dataPointBuffers['x'].values) == [1.0]
+    gui.stopExperiment()
+
+
+def test_delete_measurement(gui, monkeypatch):
+    startExperiment(gui)
+    gui.stopExperiment()
+    startExperiment(gui)
+    gui.stopExperiment()
+    gui.loadLastMeas(gui.lastMeasList.topLevelItem(0))
+    monkeypatch.setattr(QMessageBox, 'question', lambda *args: QMessageBox.StandardButton.No)
+    assert not gui.deleteLastMeas(gui.lastMeasList.topLevelItem(0))
+    monkeypatch.setattr(QMessageBox, 'question', lambda *args: QMessageBox.StandardButton.Yes)
+    assert gui.deleteLastMeas(gui.lastMeasList.topLevelItem(0))
+    assert [m.number for m in gui.measurements] == [2] and gui.lastMeasList.topLevelItemCount() == 1
+    assert [m.number for m in gui.session.store.list()] == [2]
+    # the deleted measurement was shown
+    assert gui._currentMeasurement() is None
+
+
+def test_running_measurement_cannot_be_deleted(gui, monkeypatch):
+    startExperiment(gui)
+    menus = []
+    item = gui.lastMeasList.topLevelItem(0)
+    # the item is highlighted while the menu is open
+    monkeypatch.setattr(QMenu, 'exec', lambda menu, *args: menus.append((menu, item.isSelected())))
+    gui._lastMeasContextMenu(gui.lastMeasList.visualItemRect(item).center())
+    menu, selected = menus.pop()
+    assert selected and not item.isSelected()
+    assert menu.actions()[0].text() == "Delete"
+    monkeypatch.setattr(QMenu, 'exec', lambda menu, *args: menus.append(menu))
+    menus.append(menu)
+    assert not menus[0].actions()[0].isEnabled()
+    assert not gui.session.deleteMeasurement(gui.measurements[0])
+    gui.stopExperiment()
+    gui._lastMeasContextMenu(gui.lastMeasList.visualItemRect(item).center())
+    assert menus[1].actions()[0].isEnabled()
+
+
+def test_store_errors_do_not_stop_the_run(gui, monkeypatch, caplog):
+    def broken(*args):
+        raise sqlite3.OperationalError("disk full")
+    monkeypatch.setattr(gui.session.store, 'append', broken)
+    startExperiment(gui)
+    gui.updateData([frame(1000, 1.0)])
+    gui.session._appendToStore()
+    gui.session._appendToStore()
+    assert caplog.text.count("disk full") == 1
+    gui.stopExperiment()
+    assert not gui.measurements[0].running
+
+
+def test_second_instance_opens_the_store_read_only(cleanRegistry, tmp_path, caplog):
+    first = pw.Session()
+    assert first.openStore(str(tmp_path)) and not first.storeReadOnly
+    measurement = Measurement(1, {'Name': 'A'}, ['x'])
+    first.store.create(measurement)
+    measurement.finish()
+    first.store.finish(measurement)
+
+    second = pw.Session()
+    assert second.openStore(str(tmp_path)) and second.storeReadOnly
+    assert f"pid {os.getpid()}" in caplog.text
+    stub, = second.measurements
+    assert second.loadMeasurement(stub)
+    assert not second.deleteMeasurement(stub)
+    assert not second._storeCall('create', Measurement(2, {'Name': 'B'}, ['x']))
+    assert [m.number for m in first.store.list()] == [1]
+    # the lock of a running instance is not taken over
+    assert not second.takeOverStoreLock() and second.storeReadOnly
+    second.closeStore()
+
+    first.closeStore()
+    third = pw.Session()
+    assert third.openStore(str(tmp_path)) and not third.storeReadOnly
+    third.closeStore()
+
+
+def test_take_over_store_lock(plainGui, tmp_path, monkeypatch):
+    plainGui.session.closeStore()
+    # a lock left over by an instance whose pid is in use again (here: this process)
+    lockPath = tmp_path / "measurements.db.lock"
+    other = QLockFile(str(lockPath))
+    assert other.tryLock(0)
+    content = lockPath.read_bytes()
+    other.unlock()
+    lockPath.write_bytes(content)
+    plainGui._storeDir = None
+    # the user ignores the warning
+    plainGui._openStore()
+    assert plainGui.session.storeReadOnly and plainGui.session.storeLockOwner[0] == os.getpid()
+    startExperiment(plainGui)
+    plainGui.stopExperiment()
+
+    def clickTakeOver(box):
+        assert str(os.getpid()) in box.text()
+        next(b for b in box.buttons() if b.text() == "Take over lock").click()
+    monkeypatch.setattr(QMessageBox, 'exec', clickTakeOver)
+    assert plainGui._askStoreTakeOver()
+    assert not plainGui.session.storeReadOnly
+    # the measurement recorded meanwhile is stored now
+    assert [m.number for m in plainGui.session.store.list()] == [1]
+
+
+def test_take_over_store_lock_fails(plainGui, monkeypatch):
+    plainGui.session.storeReadOnly, plainGui.session.storeLockOwner = True, (1, "host", "app")
+    monkeypatch.setattr(plainGui.session, 'takeOverStoreLock', lambda: False)
+    monkeypatch.setattr(QMessageBox, 'exec',
+                        lambda box: next(b for b in box.buttons() if b.text() == "Take over lock").click())
+    with mock.patch("pywisp.gui.QMessageBox.warning") as warning:
+        assert not plainGui._askStoreTakeOver()
+    warning.assert_called_once()
+
+
+def test_unwritable_store_folder(cleanRegistry, tmp_path, caplog):
+    session = pw.Session()
+    assert not session.openStore(str(tmp_path / "missing"))
+    assert session.store is None and "Measurements are not stored" in caplog.text
 
 
 def test_multi_button_sets_all_targets(gui):
@@ -1511,7 +1687,7 @@ def test_array_data_points(gui, monkeypatch, names):
     startExperiment(gui)
     assert children(tree.topLevelItem(1)) == []
     gui.stopExperiment()
-    gui.loadLastMeas(gui.lastMeasList.item(0))
+    gui.loadLastMeas(gui.lastMeasList.topLevelItem(0))
     assert children(tree.topLevelItem(1)) == [e1, e2, e3]
 
 
@@ -1811,9 +1987,11 @@ def test_start_retry_keeps_one_measurement(gui, sent):
     count = len(sent)
     rigStatus(gui, seq=1, sync=(gui.session._startSyncId, *pw.frameCrc(sent[count - 1:])))
     assert sent[-1] == START
-    assert len(gui.measurements) == 1 and gui.lastMeasList.count() == 1
+    assert len(gui.measurements) == 1 and gui.lastMeasList.topLevelItemCount() == 1
     assert gui.session.runningMeasurement is gui.measurements[0] and gui.measurements[0].running
     gui.stopExperiment()
+    # the dropped first start leaves nothing in the database
+    assert [m.number for m in gui.session.store.list()] == [1]
 
 
 def test_standard_dock_layout(gui):
@@ -2523,7 +2701,7 @@ def test_parameters_are_plotted(gui, sent, tmp_path):
     assert (tmp_path / "params.png").stat().st_size > 0
     # shown again with the measurement from the list of measurements
     pm.closeAllPlots()
-    gui.loadLastMeas(gui.lastMeasList.item(0))
+    gui.loadLastMeas(gui.lastMeasList.topLevelItem(0))
     treeItem(pm, 'Dummy.gain').setCheckState(0, Qt.CheckState.Checked)
     x, y = pm.plotCharts[pm.currentPlot].plotCurves['Dummy.gain'].getData()
     assert list(x) == [0.0, 2.0, 2.0, 3.0] and list(y) == [2.0, 2.0, 3.0, 3.0]
