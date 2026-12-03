@@ -5,7 +5,15 @@ Installation
 General Options
 ---------------
 
-At the command line with `uv` installed::
+From PyPI, into the environment of your application::
+
+    $ pip install pywisp
+
+or with `uv`::
+
+    $ uv add pywisp
+
+For development, at the command line with `uv` installed::
 
     $ git clone https://github.com/umit-iace/tool-pywisp
     $ cd tool-pywisp

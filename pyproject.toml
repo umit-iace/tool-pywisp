@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=77", "setuptools_scm"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -30,7 +30,6 @@ dependencies = [
     'pyqtgraph>=0.14',
     'pyserial',
     'PyYAML',
-    'python-dateutil',
     'pandas',
     'pysdl2',
     'pysdl2-dll',

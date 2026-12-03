@@ -100,3 +100,9 @@ tests/*.pkl
 coverage.xml
 report.xml
 .coverage
+
+# measurement databases of pywisp
+measurements.db
+*.db-wal
+*.db-shm
+*.db.lock

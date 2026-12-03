@@ -1,9 +1,13 @@
-# runs the same checks as the test job of .gitlab-ci.yml
+# lint and tests on the supported Python versions, also run by publish.yml before a release
 name: test
 
 on:
   push:
+    # a version tag is tested by publish.yml before it is published
+    branches: ["**"]
   pull_request:
+  # called by publish.yml
+  workflow_call:
   # start it manually in the Actions tab or with `gh workflow run test.yml --ref <branch>`
   workflow_dispatch:
 
