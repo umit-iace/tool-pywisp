@@ -66,9 +66,6 @@ exclude_patterns = ['_build']
 # unit titles (such as .. function::).
 add_module_names = False
 
-# The name of the Pygments (syntax highlighting) style to use.
-pygments_style = 'sphinx'
-
 autoclass_content = "both"
 
 # Enable numbered references
@@ -76,19 +73,19 @@ numfig = True
 
 # -- Options for HTML output -------------------------------------------
 
-html_theme = 'alabaster'
-html_theme_options = {
-    'page_width': 'auto',
-    'body_max_width': 'auto',
-}
+html_theme = 'furo'
+html_title = 'PyWisp'
 
+# furo's default sidebar plus the version switcher below the navigation
 html_sidebars = {
     '**': [
-        'about.html',
-        'navigation.html',
-        'relations.html',  # needs 'show_related': True theme option to display
-        'searchbox.html',
+        'sidebar/brand.html',
+        'sidebar/search.html',
+        'sidebar/scroll-start.html',
+        'sidebar/navigation.html',
         'versions.html',
+        'sidebar/scroll-end.html',
+        'sidebar/variant-selector.html',
     ]
 }
 

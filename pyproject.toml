@@ -49,6 +49,7 @@ pywisp = ["resources/*.yaml", "resources/icons/*"]
 # only what the documentation build needs, e.g. in .github/workflows/docs.yml
 docs = [
     "sphinx",
+    "furo",
     "sphinxcontrib-mermaid>=2.1.1",
 ]
 dev = [

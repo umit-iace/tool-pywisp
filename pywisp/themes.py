@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Color themes of the gui: the native look of the system and light and dark palettes,
-the dark one follows pymoskito.
+Color themes of the gui: the native look of the system and light and dark palettes.
 """
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPalette, QPixmap

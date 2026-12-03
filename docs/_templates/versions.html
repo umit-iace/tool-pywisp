@@ -1,8 +1,8 @@
 {#- switches between the versions on GitHub Pages, each one is a folder next to versions.json,
     see .github/workflows/docs.yml -#}
 {%- if docsVersion %}
-<div class="versions">
-  <h3>Version</h3>
+<div class="versions" style="padding: var(--sidebar-item-spacing-vertical) var(--sidebar-item-spacing-horizontal)">
+  <span class="sidebar-tree caption-text">Version</span>
   <select id="docs-version" aria-label="Documentation version" hidden></select>
 </div>
 <script>
