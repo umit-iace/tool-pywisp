@@ -135,10 +135,12 @@ connection light ("the rig missed the heartbeat and stopped the experiment" or "
 :attr:`pywisp.experiments.ExperimentInteractor.rigStopped`, which carries the reason.
 
 Frames returned by the experiment modules are checked before they are sent. Frames using the reserved system IDs
-1 - 5 (:class:`pywisp.min.SystemFrameId`), IDs outside of 0 - 255 or a payload ``msg`` that is not ``bytes`` are
-rejected: when starting an experiment, the start is aborted, later on the frame is dropped. In both cases the problem is logged. Frames exceeding the limits of MIN
-(ID 63, payload 128 bytes, the size of a tool-libs ``Frame``) are dropped by the connection, also logged. Over TCP
-the limit is ``maxPayload`` (80 bytes).
+1 - 5 (:class:`pywisp.min.SystemFrameId`), IDs outside of 0 - 63, a payload ``msg`` that is not ``bytes`` or
+longer than 128 bytes (the limits of MIN and of a tool-libs ``Frame``) and IDs that another module of the experiment
+already uses are rejected: when starting an experiment, the start is aborted, later on the frame is dropped. In both
+cases the problem is logged. The rig has exactly one handler per ID and does not count frames without a handler, so
+the start check would fail anyway. A module may send several frames with the same ID, e.g. a trajectory in chunks.
+Over TCP the payload limit is ``maxPayload`` (80 bytes), longer frames are dropped by the connection and logged.
 
 .. _tcp_framing:
 
@@ -171,7 +173,7 @@ the link the last frame came from, as the simulation of the generic example does
 
 It is up to the user to guarantee that:
 
-    * IDs are uniquely assigned
+    * IDs are uniquely assigned on the rig (PyWisp rejects an ID used by several experiment modules)
     * Every ID used to send data has a corresponding handler
 
 

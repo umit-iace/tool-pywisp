@@ -144,6 +144,31 @@ def test_generic_example(sim, example, qtbot, connection, caplog):
         manager.disconnect()
 
 
+def test_frame_without_handler_aborts_start(sim, example, qtbot, caplog):
+    # the rig drops and does not count a frame without handler, the parameters would else be taken as confirmed
+    from pywisp.connectionManager import ConnectionManager
+    caplog.set_level(logging.INFO)
+    pendulum, _ = example
+    manager = ConnectionManager()
+    assert manager.setActiveConnection("Udp")
+    try:
+        with qtbot.waitSignal(manager.stateChanged, timeout=5000,
+                              check_params_cb=lambda state: state == manager.CONNECTED):
+            manager.connect()
+        qtbot.waitUntil(lambda: manager.isResponding() is True, timeout=5000)
+        frames = pendulum.getParams([0]) + [{'id': 60, 'msg': b'\x02'}]
+        assert manager.expectStart(frames)
+        manager.startHeartbeat(250)
+        with qtbot.waitSignal(manager.startFailed, timeout=5000):
+            for f in frames:
+                manager.write(f)
+            manager.write(controlFrame(Control.START))
+        qtbot.waitUntil(lambda: any(r.name == "Rig" and "no handler for frame id 60" in r.getMessage()
+                                    for r in caplog.records), timeout=5000)
+    finally:
+        manager.disconnect()
+
+
 SREG = """
 - Name: RunSystem
   DoublePendulum:

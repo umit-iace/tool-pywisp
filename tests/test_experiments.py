@@ -280,7 +280,11 @@ def test_settings_are_updated_when_sent(interactor):
     ({'id': 2, 'msg': b'x'}, "reserved"),
     ({'id': 5, 'msg': b'x'}, "reserved"),
     ({'id': 6, 'msg': b'x'}, None),
-    ({'id': 256, 'msg': b'x'}, "[0, 255]"),
+    ({'id': 63, 'msg': b'x'}, None),
+    ({'id': 64, 'msg': b'x'}, "[0, 63]"),
+    ({'id': 256, 'msg': b'x'}, "[0, 63]"),
+    ({'id': 10, 'msg': bytes(128)}, None),
+    ({'id': 10, 'msg': bytes(129)}, "at most 128"),
     ({'id': '5', 'msg': b'x'}, "integer"),
     ({'id': True, 'msg': b'x'}, "integer"),
     ({'id': 10, 'msg': 'x'}, "bytes"),
@@ -323,6 +327,77 @@ def test_invalid_frames_are_dropped_while_running(interactor, monkeypatch, caplo
     assert frames(interactor) == [(7, b'ok')]
     assert caplog.text.count("dropping it") == 2
     assert interactor.runningExperiment
+
+
+class Twin(pw.ExperimentModule):
+    """ a second module sending frames given by the test """
+    dataPoints = []
+    publicSettings = OrderedDict([('y', 0)])
+    frames = []
+    stopFrames = []
+
+    def getParams(self, data):
+        return self.frames
+
+    def getStopParams(self, data):
+        return self.stopFrames
+
+
+def test_id_of_another_module_aborts_start(interactor, monkeypatch, caplog):
+    pw.registerExperimentModule(Twin)
+    # Counter sends its start frame with id 20
+    monkeypatch.setattr(Twin, 'frames', [{'id': 20, 'msg': b'x'}])
+    interactor.setExperiment({'Name': 'a', 'Counter': {}, 'Twin': {}})
+    assert start(interactor) is None
+    assert interactor.sent == []
+    assert not interactor.runningExperiment
+    assert "the id 20 is already used by module 'Counter'" in caplog.text
+
+
+def test_id_of_another_module_is_dropped_while_running(interactor, monkeypatch, caplog):
+    pw.registerExperimentModule(Twin)
+    monkeypatch.setattr(Twin, 'frames', [{'id': 40, 'msg': b'a'}])
+    interactor.setExperiment({'Name': 'a', 'Counter': {}, 'Twin': {}})
+    start(interactor)
+    assert interactor.runningExperiment
+    interactor.sent.clear()
+
+    # the stop frames count too, Counter's getParams uses 21
+    monkeypatch.setattr(Twin, 'frames', [{'id': 21, 'msg': b'b'}, {'id': 40, 'msg': b'c'}])
+    interactor.sendParameterExperiment()
+    assert frames(interactor) == [(21, bytes([1])), (40, b'c')]
+    assert "the id 21 is already used by module 'Counter'" in caplog.text
+    assert set(interactor.lastSent) == {'Counter'}
+    assert interactor.runningExperiment
+
+    caplog.clear()
+    monkeypatch.setattr(Twin, 'stopFrames', [{'id': 20, 'msg': b's'}])
+    interactor.sent.clear()
+    interactor.stopExperiment()
+    assert frames(interactor) == [(1, bytes([pw.Control.STOP]))]
+    assert "the id 20 is already used by module 'Counter'" in caplog.text
+
+
+def test_a_module_may_repeat_its_ids(interactor, monkeypatch, caplog):
+    # e.g. a trajectory sent in chunks
+    chunks = [{'id': 7, 'msg': bytes([i])} for i in range(3)]
+    monkeypatch.setattr(Rogue, 'startFrames', chunks)
+    monkeypatch.setattr(Rogue, 'frames', chunks)
+    interactor.setExperiment({'Name': 'a', 'Counter': {}, 'Rogue': {}})
+    assert start(interactor) is not None
+    assert ids(interactor).count(7) == 6
+
+    # sending the parameters again during the run and starting again is fine
+    for _ in range(2):
+        interactor.sent.clear()
+        interactor.sendParameterExperiment()
+        assert ids(interactor) == [21, 7, 7, 7]
+    interactor.setParameter('Rogue', 'x', 1)
+    interactor.sendChangedParameterExperiment()
+    interactor.stopExperiment()
+    assert start(interactor) is not None
+    assert set(interactor.lastSent) == {'Counter', 'Rogue'}
+    assert "already used" not in caplog.text
 
 
 def test_settings_are_the_data_object(interactor):

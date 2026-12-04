@@ -7,7 +7,7 @@ from PyQt6.QtCore import pyqtSignal, QObject
 from .config import RESERVED_KEYS as NON_MODULE_KEYS
 from .experimentModules import ExperimentModuleException
 from .measurement import elementName
-from .min import CONTROL_FRAME_ID, SYSTEM_FRAME_IDS, Control, controlFrame
+from .min import CONTROL_FRAME_ID, MAX_MIN_ID, MAX_MIN_PAYLOAD, SYSTEM_FRAME_IDS, Control, controlFrame
 from .registry import *
 import copy as cp
 
@@ -62,6 +62,9 @@ class ExperimentInteractor(QObject):
         self._frameHandlerCache = None
         # number of failed handleFrame calls per module
         self._frameErrors = {}
+        # module that sent a frame id first, {id: module}, reset on applying an experiment and on start,
+        # the rig has one handler per id, so two modules must not share one
+        self._frameOwners = {}
         #: settings sent by the last parameter function, {module: settings}, see :meth:`confirmSettings`
         self.lastSent = {}
         #: settings confirmed by the rig, {module: settings}, `None` if unknown
@@ -162,6 +165,7 @@ class ExperimentInteractor(QObject):
         self.dataPoints = []
         self._instances = {}
         self._frameHandlerCache = None
+        self._frameOwners = {}
         self._settings = OrderedDict()
         self.name = exp.get('Name')
         try:
@@ -386,8 +390,12 @@ class ExperimentInteractor(QObject):
         for frame in params:
             problem = checkFrame(frame)
             if problem is None:
-                frames.append(frame)
-                continue
+                owner = self._frameOwners.setdefault(frame['id'], name)
+                if owner == name:
+                    frames.append(frame)
+                    continue
+                problem = (f"the id {frame['id']} is already used by module '{owner}', "
+                           f"frame ids must be unique across modules")
             msg = f"{name}.{funcName}() returned an invalid frame {frame!r}: {problem}"
             if abort:
                 raise ExperimentModuleException(msg)
@@ -420,6 +428,7 @@ class ExperimentInteractor(QObject):
         """
         data = []
         self.lastSent = {}
+        self._frameOwners = {}
         try:
             for mod, name, settings in self.activeModules():
 
@@ -547,11 +556,13 @@ def checkFrame(frame):
     if not isinstance(frame, dict):
         return "frames must be dicts with the keys 'id' and 'msg'"
     fid = frame.get('id')
-    if not isinstance(fid, int) or isinstance(fid, bool) or not 0 <= fid <= 255:
-        return "the id must be an integer in [0, 255]"
+    if not isinstance(fid, int) or isinstance(fid, bool) or not 0 <= fid <= MAX_MIN_ID:
+        return f"the id must be an integer in [0, {MAX_MIN_ID}]"
     if fid in SYSTEM_FRAME_IDS:
         return (f"the id {fid} is reserved for the system frames "
                 f"({min(SYSTEM_FRAME_IDS)}..{max(SYSTEM_FRAME_IDS)}), use another id")
     if not isinstance(frame.get('msg'), (bytes, bytearray)):
         return "the payload 'msg' must be bytes"
+    if len(frame['msg']) > MAX_MIN_PAYLOAD:
+        return f"the payload has {len(frame['msg'])} bytes, at most {MAX_MIN_PAYLOAD} are allowed"
     return None
