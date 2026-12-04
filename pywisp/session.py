@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Run orchestration of an experiment without a user interface.
 

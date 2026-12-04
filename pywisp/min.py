@@ -135,9 +135,6 @@ class Frame:
     def __init__(self, id, data):
         self.id = id
         self.payload = data
-    @property
-    def min_id(self): # backwards compatibility
-        return self.id
 
 
 @coroutine
@@ -221,7 +218,6 @@ def Unpacker(sink):
         id, ok = (yield)
         if not ok: continue
         if id >= 64: # not handling transport frames
-            # print(f"dropping transport frame: {id=}")
             continue
         length, ok = (yield)
         if not ok: continue
@@ -242,9 +238,6 @@ def Unpacker(sink):
         crc = bytes([c1,c2,c3,c4])
         want = crc32(bytes([id, length])+pld)
         if spack('>I',want) != crc: # dropping frame
-            # print(f"dropping frame mismatched CRC {id=}")
             continue
         sink.send( (id, bytes(pld) ))
-        eof, ok = (yield)
-        if eof != STF: # expected EOF==STF, but don't care
-            pass
+        yield  # consume EOF, its value is not checked

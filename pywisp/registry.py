@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 from .experimentModules import ExperimentModule
 from .connection import Connection
 

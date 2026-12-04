@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 The content of the remote dock: movable widgets that set parameters of the experiment.
 """

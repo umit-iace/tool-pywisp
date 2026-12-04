@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Measurements recorded by running an experiment.
 """

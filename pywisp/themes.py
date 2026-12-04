@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Color themes of the gui: the native look of the system and light and dark palettes.
 """

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Management of the connection to the rig: selecting one of the registered connections,
 establishing and closing it, sending data, the heartbeat and the menu with the connection settings.

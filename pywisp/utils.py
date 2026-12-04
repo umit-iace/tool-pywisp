@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 General helpers: coroutine pipes, resources and packing of data arrays.
 """
@@ -24,8 +23,7 @@ def flatten(lst):
             else:
                 ret.append(item)
         return ret
-    else:
-        return lst
+    return lst
 
 
 def coroutine(func):
@@ -83,7 +81,7 @@ def setupLogging(force=False):
     """
     if logging.getLogger().handlers and not force:
         return
-    with open(getResource("logging.yaml", ""), "r") as f:
+    with open(getResource("logging.yaml", "")) as f:
         logging.config.dictConfig(yaml.safe_load(f))
 
 
@@ -122,10 +120,6 @@ def getFormattedStructString(dataLenFloat: int, dataLenInt: int , lenFloat: int)
     fmtStr = f'<{intStr}{lenFloat}{floatStr}'
 
     return fmtStr
-
-
-# former misspelled name, kept for compatibility
-getFormatedStructString = getFormattedStructString
 
 
 def packArrayToFrame(id: int, data: list[float], frameLen: int, dataLenFloat: int, dataLenInt: int) -> list[dict]:

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 This module contains all classes and functions related to establishing a connection with a test rig.
 """
@@ -304,13 +303,11 @@ class Connection(QObject, metaclass=ConnectionMeta):
         otherwise this will eat your cpu.
         raise an exception if the connection has been closed by the other side.
         """
-        pass
 
     @abstractmethod
     @coroutine
     def _send(self):
         """ write data out to the connection. coroutine. """
-        pass
 
 
 class SerialConnection(Connection):
@@ -324,8 +321,6 @@ class SerialConnection(Connection):
             115200, 230400, 460800, 500000, 576000, 921600,
             1000000, 1152000, 1500000, 2000000, 2500000, 3000000, 3500000,4000000,
             )
-    # former name, kept for compatibility
-    supported_baudrates = supportedBaudrates
 
     def __init__(self, port: str, baud: int):
         self.serial = serial.Serial(timeout=0.01)

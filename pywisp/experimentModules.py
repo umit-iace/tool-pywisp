@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 import logging
 from abc import ABCMeta, abstractmethod
 from collections import OrderedDict
@@ -21,7 +20,6 @@ class ExperimentModuleException(Exception):
     Special exception used internally be pywisp to deal with errors arising from
     packing and parsing data for and from the rig.
     """
-    pass
 
 
 class ExperimentModule(QObject, metaclass=ExperimentModuleMeta):
@@ -73,7 +71,6 @@ class ExperimentModule(QObject, metaclass=ExperimentModuleMeta):
         settings for the module. Their current values are passed to the parameter methods
         as list in the order of this dictionary and are available by name via :attr:`settings`.
         """
-        pass
 
     @property
     @abstractmethod
@@ -82,7 +79,6 @@ class ExperimentModule(QObject, metaclass=ExperimentModuleMeta):
         List of labels for all data points that can be received from this module.
         These are used to label the measurements in the GUI for plotting.
         """
-        pass
 
     dataPointElements: dict[str, list[str]] = {}
     """

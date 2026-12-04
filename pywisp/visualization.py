@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 import os
 import time
 from abc import ABCMeta, abstractmethod
@@ -241,7 +240,6 @@ class Visualizer(metaclass=ABCMeta):
         Hook to adapt the visualization to the colors of the current theme,
         called after loading the visualizer and after every theme switch.
         """
-        pass
 
     @abstractmethod
     def update(self, dataPoints: dict):
@@ -251,7 +249,6 @@ class Visualizer(metaclass=ABCMeta):
         :param dataPoints: All measurements from the current time step
         :type dataPoints: dict
         """
-        pass
 
 
 class VtkVisualizer(Visualizer):

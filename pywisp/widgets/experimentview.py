@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Tree view of the settings of the applied experiment, see :class:`pywisp.experiments.ExperimentInteractor`.
 
@@ -27,7 +26,6 @@ class ExperimentModel(QStandardItemModel):
 
     def __init__(self, parent=None):
         QStandardItemModel.__init__(self, parent)
-        self._name = None
 
     def setData(self, index, value, role=Qt.ItemDataRole.EditRole):
         ok = super().setData(index, value, role)
@@ -38,17 +36,10 @@ class ExperimentModel(QStandardItemModel):
             self.settingEdited.emit(module, key, self.itemFromIndex(index).data(PropertyItem.RawDataRole))
         return ok
 
-    def setName(self, name):
-        self._name = name
-
-    def getName(self):
-        return self._name
-
     def flags(self, index):
         if index.column() == 1:
             return Qt.ItemFlag.ItemIsEditable | Qt.ItemFlag.ItemIsEnabled
-        else:
-            return Qt.ItemFlag.ItemIsEnabled
+        return Qt.ItemFlag.ItemIsEnabled
 
 
 class PropertyItem(QStandardItem):
@@ -85,16 +76,14 @@ class PropertyItem(QStandardItem):
     def data(self, role=None, *args, **kwargs):
         if role == Qt.ItemDataRole.DisplayRole:
             return self._text
-        elif role == Qt.ItemDataRole.EditRole:
+        if role == Qt.ItemDataRole.EditRole:
             if isinstance(self._data, str):
                 return "'" + self._text + "'"
-            else:
-                return self._text
-        elif role == self.RawDataRole:
+            return self._text
+        if role == self.RawDataRole:
             return self._data
 
-        else:
-            return super().data(role, *args, **kwargs)
+        return super().data(role, *args, **kwargs)
 
 
 class PropertyDelegate(QItemDelegate):
@@ -110,9 +99,8 @@ class PropertyDelegate(QItemDelegate):
     def createEditor(self, parent, option, index):
         if index.parent().isValid():
             return QItemDelegate.createEditor(self, parent, option, index)
-        else:
-            # no parent -> top of hierarchy
-            return None
+        # no parent -> top of hierarchy
+        return None
 
     def setEditorData(self, editor, index):
         QItemDelegate.setEditorData(self, editor, index)
@@ -161,7 +149,7 @@ class ExperimentView(QTreeView):
         model.clear()
         model.setHorizontalHeaderLabels(['Property', 'Value', 'Rig'])
         exp = self._interactor.getExperiment()
-        model.setName(exp.pop('Name'))
+        del exp['Name']
         for moduleName, settings in exp.items():
             moduleItem = PropertyItem(moduleName)
             model.appendRow([moduleItem, None])

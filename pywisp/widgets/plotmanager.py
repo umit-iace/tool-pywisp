@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 The plots of the plot area and the data point tree that fills them, and the export of data points.
 """

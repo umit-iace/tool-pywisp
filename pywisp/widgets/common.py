@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Small widgets and helpers used by the main window.
 """
@@ -75,7 +74,7 @@ class ContextLineEditAction(QWidgetAction):
     dataEmit = pyqtSignal(str)
 
     def __init__(self, **kwargs):
-        parent = kwargs.get("parent", None)
+        parent = kwargs.get("parent")
         super().__init__(parent)
 
         self.minValue = kwargs.get("min", 1)

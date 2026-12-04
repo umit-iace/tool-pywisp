@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Persistent storage of :class:`pywisp.measurement.Measurement` objects.
 """

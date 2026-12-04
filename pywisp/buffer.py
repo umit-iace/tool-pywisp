@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Storage of the values received for the data points.
 """

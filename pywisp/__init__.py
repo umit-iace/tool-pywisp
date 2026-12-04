@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # pyqtgraph uses the qt binding that has been imported first, so import PyQt6
 # before anything pulls in pyqtgraph
 from PyQt6 import QtCore  # noqa: F401

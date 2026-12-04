@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 The Connections menu: selection of the active connection and the settings dialog of the connections.
 """

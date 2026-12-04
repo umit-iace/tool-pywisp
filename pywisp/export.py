@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Export of data points to csv files, and plotting of data points for the plot images.
 """
@@ -101,8 +100,8 @@ class Exporter(QObject):
 
     def __init__(self, **kwargs):
         super().__init__()
-        dataPoints = kwargs.get("dataPoints", None)
-        fileName = kwargs.get("fileName", None)
+        dataPoints = kwargs.get("dataPoints")
+        fileName = kwargs.get("fileName")
 
         self.worker = self.ExportThread(dataPoints, fileName, kwargs.get("parameters"))
         self.logger = logging.getLogger("Exporter")

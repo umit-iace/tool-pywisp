@@ -34,7 +34,7 @@ _default = {
 class Settings(QSettings):
     def __init__(self):
         super().__init__()
-        for group in _default.keys():
+        for group in _default:
             self.beginGroup(group)
             keys = self.allKeys()
             for key, val in _default[group]:

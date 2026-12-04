@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 import argparse
 import datetime
 import logging
@@ -11,15 +10,13 @@ import time
 import yaml
 
 # vtk
-vtkErrorMsg = ""
 try:
     from vtk import vtkRenderer
     from .visualization import QVtkOpenGLWidget
 
     vtkAvailable = True
-except ImportError as e:
+except ImportError:
     vtkAvailable = False
-    vtkErrorMsg = e
     vtkRenderer = None
     QVtkOpenGLWidget = None
 
@@ -260,8 +257,6 @@ class MainGui(QMainWindow):
         self.experimentDock.setWidget(self.experimentList)
         self.experimentList.itemDoubleClicked.connect(self.experimentDoubleClicked)
         self._currentExperimentIndex = None
-        self._currentExperimentName = None
-        self._experimentStartTime = 0
 
         self.actStartExperiment = QAction(self)
         self.actStartExperiment.setDisabled(True)
@@ -735,7 +730,6 @@ class MainGui(QMainWindow):
         """ buttons and the color of the experiment: yellow until the rig confirmed the start, then green """
         if state == Session.SYNCING:
             self._currentExperimentIndex = self.experimentList.row(self._currentExpListItem)
-            self._currentExperimentName = self._experiments[self._currentExperimentIndex]["Name"]
             # stop stays possible while the rig confirms the parameters
             self.actStartExperiment.setDisabled(True)
             self.actStopExperiment.setDisabled(False)
@@ -842,7 +836,7 @@ class MainGui(QMainWindow):
             self._logger.info(f"Load config file: {fileName}")
 
             try:
-                with open(fileName, "r") as f:
+                with open(fileName) as f:
                     experiments = yaml.load(f, Loader=SafeLoader)
             except yaml.YAMLError as e:
                 self._logger.error(f"Cannot parse config file {fileName}: {e}")
@@ -1039,10 +1033,9 @@ class MainGui(QMainWindow):
             self.configureVisualizer(idx)
             self.configureConfig(idx)
 
-            if self.isConnected:
-                # check if experiment runs
-                if not self.actStopExperiment.isEnabled():
-                    self.actStartExperiment.setDisabled(False)
+            # enable start unless an experiment runs
+            if self.isConnected and not self.actStopExperiment.isEnabled():
+                self.actStartExperiment.setDisabled(False)
             self.selectedExp = True
 
     def _applyExperimentByIdx(self, index=0):
@@ -1058,14 +1051,12 @@ class MainGui(QMainWindow):
         expName = self._experiments[index]["Name"]
         self._logger.info(f"Experiment '{expName}' applied")
 
-        if self.isConnected:
-            # check if experiment runs
-            if not self.actStopExperiment.isEnabled():
-                self.actStartExperiment.setDisabled(False)
+        # enable start unless an experiment runs
+        if self.isConnected and not self.actStopExperiment.isEnabled():
+            self.actStartExperiment.setDisabled(False)
         sucess = self.session.setExperiment(self._experiments[index])
         if sucess:
             self._currentExperimentIndex = index
-            self._currentExperimentName = self._experiments[index]['Name']
             self.targetViewChanged()
         return sucess
 
@@ -1282,25 +1273,6 @@ class MainGui(QMainWindow):
         self._restoreStandardView()
         self.plotManager.placeAddTabs()
 
-    def _stretchable(cls, state):
-        """
-        Scales the splitter sizes of a dock area state to at most 255. pyqtgraph also uses the sizes as stretch
-        factors, which Qt caps at 255, so larger sizes would split the space evenly on every resize.
-        """
-        def scale(node):
-            typ, contents, props = node
-            if typ == "dock":
-                return node
-            props = dict(props)
-            if props.get("sizes"):
-                top = max(max(props["sizes"]), 1)
-                props["sizes"] = [max(1, round(255 * size / top)) for size in props["sizes"]]
-            return typ, [scale(child) for child in contents], props
-
-        return {**state, "main": state["main"] and scale(state["main"]),
-                "float": [({**area, "main": area["main"] and scale(area["main"])}, geo)
-                          for area, geo in state["float"]]}
-
     def _onMeasurementFinished(self, measurement):
         """ shows the end of the run in the label of the measurement """
         item = self._measurementItem(measurement)
@@ -1335,11 +1307,11 @@ class MainGui(QMainWindow):
         measurement = item.data(0, Qt.ItemDataRole.UserRole)
         if measurement is None:
             self._logger.error(f"loadLastMeas(): No measurement stored for '{item.text(0)}'")
-            return False
+            return
         if not self.session.loadMeasurement(measurement):
             QMessageBox.warning(self, "Load measurement",
                                 f"Cannot load measurement '{item.text(0)}', see the log for details.")
-            return False
+            return
         self._currentLastMeasItem = item
         self._logger.info(f"Restore of measurement '{item.text(0)}'")
 
@@ -1354,15 +1326,9 @@ class MainGui(QMainWindow):
                                                           f"be applied, its data is shown without it.")
 
         self._setLastMeasItemBold(item, success)
-        self.setQListItemBold(self.experimentList, item, success)
-
-        dataPointNames = self.exp.getDataPoints()
-        dataPointBuffers = measurement.dataPointBuffers
-        if dataPointNames:
-            self.updateDataPoints(dataPointNames)
-
-        self.plotManager.showData(dataPointBuffers)
-
+        # no experiment of the list is applied now
+        self.setQListItemBold(self.experimentList, None)
+        self.copyLastMeas(item)
         self._logger.info(f"Apply measurement '{measurement.name}'")
 
     def updateDataPoints(self, dataPointNames):

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Validation of the experiment configuration loaded from ``.sreg`` files.
 

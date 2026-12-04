@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Gamepad support based on the game controller api of SDL2.
 

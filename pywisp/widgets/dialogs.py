@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Dialogs for settings and the configuration of remote widgets.
 """
@@ -29,7 +28,7 @@ class DataIntDialog(QDialog):
     """
 
     def __init__(self, **kwargs):
-        parent = kwargs.get("parent", None)
+        parent = kwargs.get("parent")
         super(DataIntDialog, self).__init__(parent)
 
         self.minValue = kwargs.get("min", 1)
@@ -179,7 +178,7 @@ class DataTcpIpDialog(QDialog):
     """
 
     def __init__(self, **kwargs):
-        parent = kwargs.get('parent', None)
+        parent = kwargs.get('parent')
         super(DataTcpIpDialog, self).__init__(parent)
 
         self.ipValue = kwargs.get("ip", '127.0.0.1')
@@ -320,17 +319,17 @@ class RemoteWidgetEdit(QDialog):
     numberRegex = "[-+]?[0-9]*\\.?[0-9]+([eE][-+]?[0-9]+)?"
 
     def __init__(self, editWidget=False, **kwargs):
-        parent = kwargs.get('parent', None)
+        parent = kwargs.get('parent')
         super(RemoteWidgetEdit, self).__init__(parent)
         # config of the widget the fields are filled with
         self.initial = kwargs
         self.widgetType = kwargs.get('widgetType', 'PushButton')
         self.name = kwargs.get('name', 'New')
-        self.shortcutGp = kwargs.get('shortcut-Gp', None)
-        self.targets = [dict(t) for t in kwargs.get('targets', None) or []]
+        self.shortcutGp = kwargs.get('shortcut-Gp')
+        self.targets = [dict(t) for t in kwargs.get('targets') or []]
 
-        self.curModule = kwargs.get('Module', None)
-        self.curParameter = kwargs.get('Parameter', None)
+        self.curModule = kwargs.get('Module')
+        self.curParameter = kwargs.get('Parameter')
 
         self.editWidget = editWidget
 
@@ -355,7 +354,7 @@ class RemoteWidgetEdit(QDialog):
         self.moduleList = QComboBox()
         self.paramList = QComboBox()
         self.modules = dict()
-        exp = kwargs.get('exp', None) or {}
+        exp = kwargs.get('exp') or {}
         for key, value in exp.items():
             self.modules[key] = [k for k, v in value.items()]
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Movable widgets of the remote dock, that send parameters to the experiment.
 """
@@ -264,8 +263,8 @@ class MovablePushButton(MovableWidget, QPushButton):
         self.valueOn = valueOn
         self.valueReset = valueReset
 
-        self.parameter = kwargs.get('parameter', None)
-        self.module = kwargs.get('module', None)
+        self.parameter = kwargs.get('parameter')
+        self.module = kwargs.get('module')
 
         self.shortcut = QShortcut(self)
         self.shortcut.setKey(shortcutKey)
@@ -382,8 +381,8 @@ class MovableSlider(MovableWidget, DoubleSlider):
 
         self._logger = logging.getLogger(self.__class__.__name__)
 
-        self.parameter = kwargs.get('parameter', None)
-        self.module = kwargs.get('module', None)
+        self.parameter = kwargs.get('parameter')
+        self.module = kwargs.get('module')
 
         self.minSlider = minSlider
         self.maxSlider = maxSlider
@@ -517,8 +516,8 @@ class MovableSwitch(MovableWidget, QPushButton):
 
         self._logger = logging.getLogger(self.__class__.__name__)
 
-        self.parameter = kwargs.get('parameter', None)
-        self.module = kwargs.get('module', None)
+        self.parameter = kwargs.get('parameter')
+        self.module = kwargs.get('module')
 
         self.valueOn = valueOn
         self.valueOff = valueOff
