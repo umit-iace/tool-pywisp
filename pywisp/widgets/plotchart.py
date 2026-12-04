@@ -388,9 +388,18 @@ class PlotChart(PlotWidget):
             return
         firstX = max(lastX) - self.movingWindowWidth
 
-        def xRange(time, values):
+        def xRange(name, time, values):
             start = np.searchsorted(time, firstX)
-            return time[start:], values[start:]
+            if start == 0 or start == len(time):
+                # nothing to hold at the edge, a curve that ended before the window stays empty
+                return time[start:], values[start:]
+            # the curve starts at the window edge with its value there, else a value held longer than the window
+            # (e.g. a parameter) leaves a single point or nothing, which is not drawn
+            if self.curveStepMode(name):
+                edge = values[start - 1]
+            else:
+                edge = np.interp(firstX, time[start - 1:start + 1], values[start - 1:start + 1])
+            return np.r_[firstX, time[start:]], np.r_[edge, values[start:]]
 
         for name in keys:
             if self.buffers.get(name) is not dataPoints[name]:
@@ -402,7 +411,7 @@ class PlotChart(PlotWidget):
             if self.curveScale(name) != 1:
                 datay = np.asarray(datay) * self.curveScale(name)
             if self.movingWindowEnable:
-                datax, datay = xRange(datax, datay)
+                datax, datay = xRange(name, datax, datay)
                 ds = self._sampleStep(datax)
                 x, y = self._downsample(ds, datax, datay, self.curveDownsampling(name))
             else:

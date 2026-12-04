@@ -148,8 +148,9 @@ def test_update_curves_moving_window(makeChart, monkeypatch):
     chart.updateCurves({'a': a, 'b': b})
 
     ax, ay = curveData(chart, 'a')
-    assert ax[0] >= x[-1] - 2 and ax[-1] == x[-1]
-    np.testing.assert_array_equal(ay, y[x >= ax[0]])
+    # the curve starts at the window edge, then the samples in the window follow
+    assert ax[0] == x[-1] - 2 and ax[-1] == x[-1]
+    np.testing.assert_array_equal(ay[1:], y[x >= ax[1]])
     bx, _ = curveData(chart, 'b')
     assert bx[0] >= x[-1] - 2 and bx[-1] == x[799]
 
@@ -437,3 +438,20 @@ def test_update_curves_with_another_buffer(makeChart, monkeypatch):
     chart.updateCurves({'a': DataPointBuffer([0.0, 3.0, 4.0, 5.0], [5.0, 5.0, 6.0, 6.0])})
     x, y = curveData(chart, 'a')
     assert list(x) == [0.0, 3.0, 4.0, 5.0] and list(y) == [5.0, 5.0, 6.0, 6.0]
+
+
+def test_moving_window_starts_at_edge(makeChart, monkeypatch):
+    # a parameter unchanged for longer than the window still shows its held value across the window
+    chart = makeChart(MovingWindowEnable=True, MovingWindowSize=10)
+    monkeypatch.setattr(chart, '_sampleStep', lambda x: 1)
+    chart.addCurve('p', DataPointBuffer())
+    chart.addCurve('d', DataPointBuffer())
+    chart.updateCurves({'p': DataPointBuffer([0.0, 100.0], [3.0, 3.0]),
+                        'd': DataPointBuffer([0.0, 20.0, 100.0], [0.0, 1.0, 2.0])})
+    x, y = curveData(chart, 'p')
+    assert list(x) == [90.0, 100.0] and list(y) == [3.0, 3.0]
+    x, y = curveData(chart, 'd')
+    assert list(x) == [90.0, 100.0] and list(y) == [1.875, 2.0]
+    chart.setCurveStepMode('d', 'left')
+    chart.updateCurves({'d': DataPointBuffer([0.0, 20.0, 100.0], [0.0, 1.0, 2.0])})
+    assert list(curveData(chart, 'd')[1]) == [1.0, 2.0]
