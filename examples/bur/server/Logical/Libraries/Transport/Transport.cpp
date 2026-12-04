@@ -63,18 +63,18 @@ void Transport::unpackTrajRampData(Frame frame) {
 }
 
 /**
- * @brief receives the series as pywisp.utils.packArrayToFrame(14, data, 80, 8, 2) sends it: the first frame holds
- * the number of values (unsigned short) and up to 9 doubles, the following ones up to 10 doubles each.
+ * @brief receives the series as pywisp.utils.packArrayToFrame(14, data, 128, 8, 2) sends it: the first frame holds
+ * the number of values (unsigned short) and doubles, the following ones doubles only, as many as their length says.
  * The values are all times [ms], then all values. The series is used once it is complete.
  */
 void Transport::unpackTrajSeriesData(Frame frame) {
 	const unsigned short maxCount = sizeof(trajData.adSeries) / sizeof(trajData.adSeries[0]);
-	unsigned int n = MAX_PAYLOAD / 8;
+	unsigned int n = frame.data.len / 8;
 	if (seriesRecv >= seriesCount) {
 		frame.unPack(seriesCount);
 		seriesRecv = 0;
 		trajData.uiSeriesPoints = 0;
-		n = (MAX_PAYLOAD - 2) / 8;
+		n = frame.data.len >= 2 ? (frame.data.len - 2) / 8 : 0;
 	}
 	for (unsigned int i = 0; i < n && seriesRecv < seriesCount; ++i, ++seriesRecv) {
 		double d = 0;

@@ -38,7 +38,7 @@ class Trajectory(ExperimentModule):
         dataPoints = {}
         fid = frame.id
         if fid == 25:
-            # unpack_from: over Tcp the payload is padded to 80 bytes
+            # unpack_from: the payload may be longer than the data
             data = struct.unpack_from('<L2d', frame.payload)
             dataPoints['Time'] = data[0]
             dataPoints['DataPoints'] = {'T': np.array(data[1:3])}

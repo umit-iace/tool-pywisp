@@ -4,22 +4,26 @@
 #ifndef FRAME_H
 #define FRAME_H
 
+/* BUR_HOST_TEST: compiled on a PC by tests/test_bur_min.py, without the B&R headers */
+#ifndef BUR_HOST_TEST
 #include <bur/plctypes.h>
 #ifdef _DEFAULT_INCLUDES
 #include <AsDefault.h>
 #endif
+#endif
 #include <stdint.h>
 #include <string.h>
 
-/** payload of a frame [B], pyWisp's TcpConnection sends and receives 1 byte id + MAX_PAYLOAD bytes */
-#define MAX_PAYLOAD (80)
+/** maximum payload of a frame [B], as pywisp.min.MAX_MIN_PAYLOAD: frames are sent as MIN frames (TcpIp/Min.h) */
+#define MAX_PAYLOAD (128)
 
 /**
  * @class Frame
  * @brief Class that implements a byte wise frame that is interchanged by connection. The frame has an id and a payload
  * for the specific data. The data is stored as an byte array. It implements all functions to store and unpack
  * the data to and from byte wise array, little endian (struct format '<' in pyWisp) independent of the CPU.
- * The id represents the identification of the frame.
+ * The id represents the identification of the frame, len the number of used payload bytes: set by pack when
+ * sending, the received length when receiving.
  * Values that do not fit into the payload are not packed (pack) or left unchanged (unPack).
  */
 class Frame {
@@ -27,11 +31,13 @@ class Frame {
 	public:
 	struct _data {
 		unsigned char id;
+		unsigned char len;
 		unsigned char payload[MAX_PAYLOAD];
 	} data;
 
 	Frame(unsigned char id = 0) {
 		data.id = id;
+		data.len = 0;
 		memset(data.payload, 0, sizeof(data.payload));
 		cCursor = 0;
 	}
@@ -119,11 +125,12 @@ class Frame {
 		for (unsigned int i = 0; i < n; ++i)
 			data.payload[cCursor + i] = (unsigned char)(v >> (8 * i));
 		cCursor += n;
+		data.len = cCursor;
 	}
 
 	/** unpacks n bytes little endian, false if the payload is too short */
 	bool unPackBytes(uint64_t &v, unsigned int n) {
-		if (cCursor + n > MAX_PAYLOAD)
+		if (cCursor + n > data.len)
 			return false;
 		v = 0;
 		for (unsigned int i = 0; i < n; ++i)

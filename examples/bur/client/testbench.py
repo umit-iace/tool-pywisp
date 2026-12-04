@@ -30,7 +30,6 @@ class Test(ExperimentModule):
     def handleFrame(self, frame):
         if frame.id != 10:
             return None
-        # unpack_from: the payload is padded to 80 bytes
         data = struct.unpack_from('<LdfhB2d', frame.payload)
         return {'Time': data[0],
                 'DataPoints': dict(zip(self.dataPoints, data[1:])),

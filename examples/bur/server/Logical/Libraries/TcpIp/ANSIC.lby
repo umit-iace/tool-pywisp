@@ -4,5 +4,6 @@
   <Files>
     <File>TcpIpServer.cpp</File>
     <File>TcpIpServer.h</File>
+    <File>Min.h</File>
   </Files>
 </Library>

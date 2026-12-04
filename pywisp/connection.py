@@ -14,7 +14,7 @@ from PyQt6.QtCore import QObject, QThread, QTimer, pyqtSignal
 from .min import Packer, Unpacker, Frame, Bytewise, HDRStuf
 from .utils import coroutine, pipe
 
-__all__ = ["Connection", "UdpConnection", "TcpConnection", "SerialConnection"]
+__all__ = ["Connection", "UdpConnection", "TcpConnection", "FixedFrameTcpConnection", "SerialConnection"]
 
 
 class ConnReader(QObject):
@@ -403,7 +403,19 @@ class SocketConnection(Connection):
 
 class TcpConnection(SocketConnection):
     """
-    Simple Tcp Connection
+    Tcp Connection with MIN frames like :class:`UdpConnection` and :class:`SerialConnection`, payloads up to
+    :data:`pywisp.min.MAX_MIN_PAYLOAD`, the rig wraps its TCP link in tool-libs ``Min``
+    """
+
+    def __init__(self, ip, port, **kwargs):
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        super().__init__(sock, ip, port, tx=Packer, rx=[Bytewise, HDRStuf, Unpacker], **kwargs)
+
+
+class FixedFrameTcpConnection(SocketConnection):
+    """
+    Tcp Connection without MIN, every frame is sent as 1 byte id + payload padded to `maxPayload`, for rigs that
+    cannot run MIN, e.g. the B&R PLC in examples/bur, the rig uses the same size (tool-libs ``FixedFrame<LEN>``)
     """
 
     def __init__(self, ip, port, maxPayload=80, **kwargs):
@@ -417,7 +429,7 @@ class TcpConnection(SocketConnection):
                 id, data = (yield)
                 if len(data) > maxPayload:
                     # do not raise here, an exception would terminate the coroutine
-                    logging.getLogger("TcpConnection").error(
+                    logging.getLogger("FixedFrameTcpConnection").error(
                         f"dropping frame {id}: payload of {len(data)} bytes "
                         f"exceeds maxPayload={maxPayload}")
                     continue

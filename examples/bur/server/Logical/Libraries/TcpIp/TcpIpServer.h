@@ -8,6 +8,7 @@
 #include <astime.h>
 #include "../Comm.h"
 #include "../Transport/Frame.h"
+#include "Min.h"
 
 /** @file TcpServer.h
  *  @class TcpIpServer
@@ -16,7 +17,7 @@
  *	The server is initialised and run using the BuR AsTCP library.
  *	It also implements the experiment control of pyWisp like the tool-libs `Experiment`:
  *	control frames (id 1: start, stop, heartbeat, sync) are handled here and not passed to
- *	the transport, a status frame (id 2) is sent periodically. Ids 3..5 are reserved for further system frames.
+ *	the transport, a status frame (id 2) is sent periodically. Frames are sent and received as MIN frames (Min.h). Ids 3..5 are reserved for further system frames.
  */
 class TcpIpServer: public Comm{
 	public:
@@ -65,11 +66,12 @@ class TcpIpServer: public Comm{
 		return l;
 	}
 
-	unsigned char outBuffer[2][255 * (MAX_PAYLOAD + 1)];
+	unsigned char outBuffer[2][20480];
 	unsigned int outBufferLen[2];
 	unsigned char currentOutBuf;
-	unsigned char inBuffer[255 * (MAX_PAYLOAD + 1)];
-	unsigned int inBufferLen;	///< bytes in inBuffer, a partial frame stays at the front
+	unsigned char inBuffer[20480];
+	unsigned int inBufferLen;	///< bytes received in inBuffer by the last read()
+	MinDecoder decoder;			///< keeps a partial frame between calls
 
 	/** experiment control and status, see tool-libs core/experiment.h */
 	struct Received {

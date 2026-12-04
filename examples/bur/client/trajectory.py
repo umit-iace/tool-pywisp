@@ -48,7 +48,7 @@ class SeriesTrajectory(ExperimentModule):
         t = np.linspace(startTime * 1000, endTime * 1000, self.points)
         values = np.linspace(startValue, endValue, self.points)
         # all times [ms], then all values, the first frame starts with the number of values
-        return packArrayToFrame(14, np.concatenate([t, values]), 80, 8, 2)
+        return packArrayToFrame(14, np.concatenate([t, values]), 128, 8, 2)
 
     def handleFrame(self, frame):
         if frame.id != 15:

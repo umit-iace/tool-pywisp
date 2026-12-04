@@ -22,8 +22,8 @@ folder::
 Communication
 ^^^^^^^^^^^^^
 
-pyWisp's ``TcpConnection`` sends and receives every frame as 1 byte id + 80 bytes payload, shorter payloads are
-padded with zeros. All data is little endian. The ids 1 to 5 are reserved for the system frames, the modules
+pyWisp's ``TcpConnection`` sends and receives MIN frames as with the tool-libs rigs: id, length, up to 128 bytes
+payload and CRC32, decoded on the PLC by ``TcpIp/Min.h``. All data is little endian. The ids 1 to 5 are reserved for the system frames, the modules
 use the ids from 10 on.
 
 ``Start`` sends the parameters and a sync while the server is idle, the server confirms count and CRC32 of the

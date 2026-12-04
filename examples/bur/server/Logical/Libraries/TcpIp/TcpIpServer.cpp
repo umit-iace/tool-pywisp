@@ -192,13 +192,14 @@ void TcpIpServer::connect(void)
 
 /**
  * @brief reads incoming data from client
- * data gets appended to inBuffer, a partial frame of the last call stays at its front
+ * data is written to inBuffer, a partial frame is kept by the decoder
  */
 TcpIpServer::State TcpIpServer::read()
 {
+	this->inBufferLen = 0;
 	TcpRecv_0.ident = this->clientID;
-	TcpRecv_0.pData = (unsigned long)(this->inBuffer + this->inBufferLen);
-	TcpRecv_0.datamax = sizeof(this->inBuffer) - this->inBufferLen;
+	TcpRecv_0.pData = (unsigned long)this->inBuffer;
+	TcpRecv_0.datamax = sizeof(this->inBuffer);
 	TcpRecv_0.flags = 0;
 	TcpRecv_0.enable = true;
 	TcpRecv(&TcpRecv_0);
@@ -209,7 +210,7 @@ TcpIpServer::State TcpIpServer::read()
 		/* 0 bytes: client already disconnected */
 		if (TcpRecv_0.recvlen == 0)
 			return DISCONNECT;
-		this->inBufferLen += TcpRecv_0.recvlen;
+		this->inBufferLen = TcpRecv_0.recvlen;
 		this->lastReceived = (unsigned long)clock_ms();
 		return RUN;
 	}
@@ -265,17 +266,14 @@ TcpIpServer::State TcpIpServer::write()
 }
 
 /**
- * @brief writes outgoing frames to the currently unused outBuffer
+ * @brief writes outgoing frames as MIN frames to the currently unused outBuffer
  */
 void TcpIpServer::handleFrame(const Frame &frame)
 {
 	unsigned char b = !this->currentOutBuf;
-	/* prefer dropping frames to dying due to buffer overflows */
-	if (this->outBufferLen[b] + MAX_PAYLOAD + 1 > sizeof(this->outBuffer[b]))
-		return;
-	this->outBuffer[b][this->outBufferLen[b]++] = frame.data.id;
-	memcpy(this->outBuffer[b] + this->outBufferLen[b], frame.data.payload, MAX_PAYLOAD);
-	this->outBufferLen[b] += MAX_PAYLOAD;
+	/* prefer dropping frames to dying due to buffer overflows: minEncode writes nothing if the frame does not fit */
+	this->outBufferLen[b] += minEncode(frame, this->outBuffer[b] + this->outBufferLen[b],
+		sizeof(this->outBuffer[b]) - this->outBufferLen[b]);
 }
 
 /**
@@ -290,38 +288,36 @@ void TcpIpServer::sync()
 		this->setState(s);
 		return;
 	}
-	/* pass on complete frames, keep a partial one for the next call */
-	unsigned int pos = 0;
-	while (pos + MAX_PAYLOAD + 1 <= this->inBufferLen)
+	/* pass on complete frames, the decoder keeps a partial one for the next call */
+	for (unsigned int pos = 0; pos < this->inBufferLen; ++pos)
 	{
-		Frame frame(this->inBuffer[pos]);
-		memcpy(frame.data.payload, this->inBuffer + pos + 1, MAX_PAYLOAD);
+		if (!this->decoder.push(this->inBuffer[pos]))
+			continue;
+		const Frame &frame = this->decoder.frame;
 		if (frame.data.id == CONTROL_ID)
 		{
 			this->handleControl(frame);
 		}
 		else
 		{
-			/* CRC32 over id, length and payload as pywisp.min.frameCrc */
-			const unsigned char len = MAX_PAYLOAD;
+			/* CRC32 over id, length and payload as received, as pywisp.min.frameCrc */
 			this->rxCrc = crc32(this->rxCrc, &frame.data.id, 1);
-			this->rxCrc = crc32(this->rxCrc, &len, 1);
-			this->rxCrc = crc32(this->rxCrc, frame.data.payload, MAX_PAYLOAD);
+			this->rxCrc = crc32(this->rxCrc, &frame.data.len, 1);
+			this->rxCrc = crc32(this->rxCrc, frame.data.payload, frame.data.len);
 			this->rxCount++;
 			if (this->transp)
 				this->transp->handleFrame(frame);
 		}
-		pos += MAX_PAYLOAD + 1;
 	}
-	this->inBufferLen -= pos;
-	memmove(this->inBuffer, this->inBuffer + pos, this->inBufferLen);
+	this->inBufferLen = 0;
 
 	/* heartbeat: stop the experiment and tell pyWisp, as tool-libs Experiment::setHeartbeatTimeout */
 	unsigned long now = (unsigned long)clock_ms();
 	if (this->_running && now - this->lastHeartbeat > HEARTBEAT_TIMEOUT)
 	{
 		this->_running = false;
-		Frame missed(CONTROL_ID); /* payload 0 */
+		Frame missed(CONTROL_ID);
+		missed.pack((unsigned char)0); /* stop */
 		this->handleFrame(missed);
 	}
 	/* pyWisp keeps the connection after a missed heartbeat and sends heartbeats while connected,
@@ -346,12 +342,14 @@ void TcpIpServer::sync()
  */
 void TcpIpServer::handleControl(const Frame &frame)
 {
+	if (frame.data.len < 1)
+		return;
 	const unsigned char cmd = frame.data.payload[0];
 	unsigned long now = (unsigned long)clock_ms();
 	if (cmd & 0x04)
 	{
 		/* sync: confirm the frames since the last control frame at once */
-		this->atSync.seq = frame.data.payload[1];
+		this->atSync.seq = frame.data.len >= 2 ? frame.data.payload[1] : 0;
 		this->atSync.count = this->rxCount;
 		this->atSync.crc = this->rxCrc ^ 0xFFFFFFFFUL;
 		this->rxCrc = 0xFFFFFFFFUL;
@@ -400,6 +398,7 @@ void TcpIpServer::sendStatus()
 	p[14] = this->atSync.seq;
 	putLE(p + 15, this->atSync.count, 2);
 	putLE(p + 17, this->atSync.crc, 4);
+	f.data.len = 21;
 	this->handleFrame(f);
 	this->lastStatus = now;
 }
@@ -414,6 +413,7 @@ void TcpIpServer::resetSession()
 	this->currentOutBuf = 0;
 	this->leftover = false;
 	this->inBufferLen = 0;
+	this->decoder.reset();
 	this->rxCrc = 0xFFFFFFFFUL;
 	this->rxCount = 0;
 	this->_running = false;
@@ -478,12 +478,5 @@ void TcpIpServer::registerListener(Comm *t)
 
 unsigned long TcpIpServer::crc32(unsigned long crc, const unsigned char *data, unsigned int len)
 {
-	/* bitwise, reflected polynomial 0xEDB88320: 82 bytes per frame are cheap enough */
-	for (unsigned int i = 0; i < len; ++i)
-	{
-		crc ^= data[i];
-		for (int k = 0; k < 8; ++k)
-			crc = (crc >> 1) ^ (0xEDB88320UL & (0UL - (crc & 1UL)));
-	}
-	return crc;
+	return minCrc32(crc, data, len);
 }

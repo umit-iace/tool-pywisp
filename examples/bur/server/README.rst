@@ -29,6 +29,8 @@ Both tasks run in ``Cyclic#4`` (100 ms), ``ControlLoop`` before ``TcpIpServer``:
   (``trajData.dSeriesOutput``) at ``benchData.lTime`` [ms].
 - ``TcpIpServer`` runs the ``TcpIpServer`` library, which accepts one client at a time and handles the experiment
   control of pyWisp (start, stop, heartbeat, sync, status frame), and passes all other frames to ``Transport``.
+  Frames are sent and received as MIN frames (``TcpIp/Min.h``, as ``pywisp.TcpConnection``), with up to 128 bytes
+  payload.
   While the experiment runs it sends the data frames every cycle and counts ``benchData.lTime`` up by 100 ms,
   a start resets it to 0.
 - ``Transport`` packs and unpacks the data frames, ``Frame`` packs little endian, as ``struct`` format ``<``.

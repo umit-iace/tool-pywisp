@@ -153,10 +153,10 @@ def test_sync_ids_wrap_without_zero(manager):
     assert [manager.sync([]) for _ in range(3)] == [255, 1, 2]
 
 
-def test_tcp_rig_receives_padded_frames(manager, qtbot):
-    from pywisp.connection import TcpConnection
-    conn = TcpConnection('127.0.0.1', 1, maxPayload=8)
-    # payloads are padded to maxPayload, longer ones are not sent at all
+def test_fixed_frame_rig_receives_padded_frames(manager, qtbot):
+    from pywisp.connection import FixedFrameTcpConnection
+    conn = FixedFrameTcpConnection('127.0.0.1', 1, maxPayload=8)
+    # payloads are padded to maxPayload, longer ones are not sent at all (the connection logs them)
     assert conn.rigFrame({'id': 20, 'msg': b'ab'}) == {'id': 20, 'msg': b'ab' + bytes(6)}
     assert conn.rigFrame({'id': 20, 'msg': bytes(9)}) is None
     manager.connection = conn
@@ -165,8 +165,12 @@ def test_tcp_rig_receives_padded_frames(manager, qtbot):
     assert crc != CRC
     manager._onFrames([statusFrame(seq=4)])
     manager.expectStart(frames)
-    with qtbot.waitSignal(manager.startConfirmed, timeout=500):
+    # the rig never got the long frame, so the start is not confirmed although it echoes what it received
+    with qtbot.waitSignal(manager.startFailed, timeout=500):
         manager._onFrames([statusFrame(True, seq=5, count=count, crc=crc)])
+    manager.expectStart(FRAMES)
+    with qtbot.waitSignal(manager.startConfirmed, timeout=500):
+        manager._onFrames([statusFrame(True, seq=6, count=count, crc=crc)])
 
 
 def logFrame(level, text, more=False):

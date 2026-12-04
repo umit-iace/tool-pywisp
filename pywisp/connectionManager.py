@@ -294,7 +294,7 @@ class ConnectionManager(QObject):
             if not more:
                 self._logParts = []
             return
-        # tcp pads every payload to maxPayload, the text ends at the first NUL
+        # FixedFrameTcpConnection pads every payload to maxPayload, the text ends at the first NUL
         self._logParts.append(payload[1:].split(b"\0", 1)[0])
         if sum(len(p) for p in self._logParts) > self.maxLogSize:
             self._logger.warning(f"log message of the rig longer than {self.maxLogSize} B dropped")
@@ -352,7 +352,8 @@ class ConnectionManager(QObject):
         """ (number, CRC32) of the frames as the rig receives them over the active connection,
         see :meth:`pywisp.connection.Connection.rigFrame` and :func:`pywisp.min.frameCrc` """
         if self.connection is not None:
-            frames = [f for f in map(self.connection.rigFrame, frames) if f is not None]
+            # a frame the connection does not send stays expected, the check fails instead of confirming without it
+            frames = [self.connection.rigFrame(f) or f for f in frames]
         return frameCrc(frames)
 
     def expectStart(self, expected):

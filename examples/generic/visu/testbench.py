@@ -35,7 +35,7 @@ class DoublePendulum(ExperimentModule):
         dataPoints = {}
         fid = frame.id
         if fid == 15:
-            # unpack_from: over Tcp the payload is padded to 80 bytes
+            # unpack_from: the payload may be longer than the data
             data = struct.unpack_from('<L4d', frame.payload)
             dataPoints['Time'] = data[0]
             dataPoints['DataPoints'] = {'state': np.array(data[1:4]), 'u': data[4]}

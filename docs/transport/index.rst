@@ -7,8 +7,8 @@ To handle all communication interfaces for the different underlying hardwares in
 a communication protocol is introduced.
 This is based on the `MIN-Protocol <https://github.com/min-protocol/min>`_.
 
-Serial and UDP connections pack the frames with ``MIN``. TCP already delivers a reliable byte stream, so
-:class:`pywisp.connection.TcpConnection` sends every frame as a fixed size record instead, see
+Serial, UDP and TCP connections pack the frames with ``MIN``. For rigs that cannot run ``MIN`` over TCP,
+:class:`pywisp.connection.FixedFrameTcpConnection` sends every frame as a fixed size record instead, see
 :ref:`tcp_framing`.
 
 MIN-Frame
@@ -65,8 +65,8 @@ Some IDs mean different things depending on who sends the frame, so the table li
       - User defined: data of the rig, decoded by
         :meth:`~pywisp.experimentModules.ExperimentModule.handleFrame`
     * - 64 - 255
-      - Only over TCP to rigs that are not built on tool-libs (e.g. the B&R example), the frame registry of
-        tool-libs dispatches ids 0 - 63 only
+      - Only over :class:`~pywisp.connection.FixedFrameTcpConnection` to rigs without MIN, MIN and the frame
+        registry of tool-libs handle ids 0 - 63 only
       - Same as for the other direction
 
 .. _control_frame:
@@ -140,22 +140,29 @@ longer than 128 bytes (the limits of MIN and of a tool-libs ``Frame``) and IDs t
 already uses are rejected: when starting an experiment, the start is aborted, later on the frame is dropped. In both
 cases the problem is logged. The rig has exactly one handler per ID and does not count frames without a handler, so
 the start check would fail anyway. A module may send several frames with the same ID, e.g. a trajectory in chunks.
-Over TCP the payload limit is ``maxPayload`` (80 bytes), longer frames are dropped by the connection and logged.
+Over :class:`pywisp.connection.FixedFrameTcpConnection` the payload limit is ``maxPayload`` (80 bytes), longer frames are dropped by the connection and logged.
 
 .. _tcp_framing:
 
 Frames over TCP
 ---------------
 
-:class:`pywisp.connection.TcpConnection` sends and receives every frame as a record of ``1 + maxPayload`` bytes:
-one byte id, then the payload padded with zeros to ``maxPayload`` (default 80). There is no checksum and no
-resynchronisation, longer payloads are dropped and logged. The receiver gets the full padded payload, so unpack it
-with :func:`struct.unpack_from` instead of :func:`struct.unpack`. Both sides have to use the same ``maxPayload``.
+:class:`pywisp.connection.TcpConnection` uses ``MIN`` like the other connections: frames carry their length, the
+payload is up to 128 bytes (:data:`pywisp.min.MAX_MIN_PAYLOAD`) and nothing has to be configured on either side.
 
 On a rig built on tool-libs this is the ``TCP`` transport (``sys/comm.h``, Linux only, a server for one client at a
 time: the next client is accepted once the last one disconnected, data sent while no client is connected is dropped)
-wrapped in ``FixedFrame<80>`` (``comm/fixedframe.h``), which is used like ``Min``. Both need a tool-libs version that
-contains them, PyWisp's examples and tests build against :data:`pywisp.TOOL_LIBS_VERSION`.
+wrapped in ``Min``. PyWisp's examples and tests build against :data:`pywisp.TOOL_LIBS_VERSION`.
+
+The B&R example in ``examples/bur`` runs ``MIN`` over TCP as well, with a small C++98 codec of its own
+(``TcpIp/Min.h``, tool-libs does not build with Automation Studio's compiler).
+
+For foreign rigs that cannot run ``MIN``, :class:`pywisp.connection.FixedFrameTcpConnection` ``(ip, port, maxPayload=80)`` sends and receives every frame as a
+record of ``1 + maxPayload`` bytes: one byte id, then the payload padded with zeros to ``maxPayload``. There is no
+checksum and no resynchronisation, longer payloads are dropped and logged (and count as sent for the start and sync
+check, which therefore fails). The receiver gets the full padded payload, so unpack it with
+:func:`struct.unpack_from` instead of :func:`struct.unpack`. Both sides have to use the same ``maxPayload``. On a
+tool-libs rig use ``FixedFrame<80>`` (``comm/fixedframe.h``) instead of ``Min``.
 
 A rig can serve UDP and TCP at the same time by feeding the frames of both into one frame registry and answering over
 the link the last frame came from, as the simulation of the generic example does
@@ -164,7 +171,7 @@ the link the last frame came from, as the simulation of the generic example does
 .. literalinclude:: ../../examples/generic/sim/sim.cpp
    :language: c++
    :start-at: UDP udp
-   :end-at: FixedFrame<> tcpFrames
+   :end-at: Min tcpFrames
 
 .. literalinclude:: ../../examples/generic/sim/sim.cpp
    :language: c++

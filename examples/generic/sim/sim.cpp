@@ -2,7 +2,7 @@
  *
  * Copyright (c) 2024 IACE
  */
-#include <comm/fixedframe.h>
+#include <comm/min.h>
 #include <core/experiment.h>
 #include <sys/comm.h>
 #include <sys/sim.h>
@@ -12,9 +12,9 @@
 
 TTY tty{"/dev/tty"};
 UDP udp{"127.0.0.1", 45670};
-// pywisp's TcpConnection sends 1 byte id + 80 bytes payload per frame, no MIN
+// MIN frames over TCP as well, like pywisp's TcpConnection sends them
 TCP tcp{"127.0.0.1", 45671};
-FixedFrame<> tcpFrames{.in = tcp, .out = tcp};
+Min tcpFrames{.in = tcp, .out = tcp};
 Pendulum::Input u;
 
 void Pendulum::updateState(uint32_t time, uint32_t dt_ms) {

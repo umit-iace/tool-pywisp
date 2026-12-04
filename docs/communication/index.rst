@@ -214,7 +214,7 @@ bytes  content
 PyWisp takes these frames out before the experiment modules see them. The status bar shows whether the rig responds,
 its state and the missing status bits, named by the list ``statusFlags`` of the connection class.
 PyWisp computes the same CRC32 over the frames as the rig receives them (:func:`pywisp.min.frameCrc`
-over :meth:`pywisp.connection.Connection.rigFrame`, a TCP rig gets every payload padded to ``maxPayload``).
+over :meth:`pywisp.connection.Connection.rigFrame`, a :class:`~pywisp.connection.FixedFrameTcpConnection` rig gets every payload padded to ``maxPayload``).
 
 A sync command (:func:`pywisp.min.syncFrame`, control frame with the flags ``SYNC | HEARTBEAT`` and a sync id, see :ref:`control_frame`) lets the rig
 confirm parameters: it answers at once with a status frame that carries the number and CRC32 of the frames received

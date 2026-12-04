@@ -3,13 +3,13 @@ import socket
 
 import pytest
 
-from pywisp.connection import Connection, TcpConnection, UdpConnection
+from pywisp.connection import Connection, FixedFrameTcpConnection, TcpConnection, UdpConnection
 from pywisp.min import Control, controlFrame
 
 
 @pytest.fixture
 def tcp(qapp):
-    conn = TcpConnection("127.0.0.1", 1, maxPayload=8)
+    conn = FixedFrameTcpConnection("127.0.0.1", 1, maxPayload=8)
     local, remote = socket.socketpair()
     conn.sock.close()
     conn.sock = local
@@ -19,6 +19,29 @@ def tcp(qapp):
     yield conn, remote, received
     local.close()
     remote.close()
+
+
+def test_tcp_uses_min(qapp):
+    # MIN frames carry their length, nothing to configure on both sides, payloads up to 128 bytes
+    conn = TcpConnection("127.0.0.1", 1)
+    local, remote = socket.socketpair()
+    conn.sock.close()
+    conn.sock, conn.connected = local, True
+    received = []
+    conn.received.connect(lambda frame: received.append((frame.id, frame.payload)))
+    try:
+        conn.writeData({'id': 7, 'msg': bytes(range(128))})
+        data = remote.recv(1000)
+        assert len(data) > 128
+        assert conn.rigFrame({'id': 7, 'msg': b'ab'}) == {'id': 7, 'msg': b'ab'}
+        # the echo arrives in odd sized chunks
+        conn.worker.rx.send(data[:5])
+        conn.worker.rx.send(data[5:])
+        conn.worker.flush()
+        assert received == [(7, bytes(range(128)))]
+    finally:
+        local.close()
+        remote.close()
 
 
 def test_connection_is_abstract():

@@ -2,7 +2,7 @@
 Builds the B&R server (``../server/br_server.apj``), starts it in ARsim (or transfers it to a PLC) and runs a TCP
 integration test against it: status frame, start/sync/stop, sync before start, data frames, heartbeat,
 silent client, reconnect.
-Talks raw TCP (81-byte chunks: 1 id + 80 payload) with pywisp.min for the control/status frames, no GUI.
+Talks raw TCP with MIN frames (pywisp.min) as pywisp.TcpConnection, no GUI.
 
 Build and ARsim need Windows with Automation Studio 4.4 (BR.AS.Build.exe) and PVI (PVITransfer.exe),
 the test alone runs anywhere (``--test-only``). From the repository root:
@@ -26,17 +26,16 @@ import threading
 import time
 from pathlib import Path
 
-from pywisp.min import (CONTROL_FRAME_ID, STATUS_FRAME_ID, Control, RigStatus,
+from pywisp.min import (CONTROL_FRAME_ID, STATUS_FRAME_ID, Bytewise, Control, HDRStuf, Packer, RigStatus, Unpacker,
                         controlFrame, frameCrc, syncFrame)
+from pywisp.utils import coroutine, pipe
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent / 'server'
 APJ = PROJECT_DIR / 'br_server.apj'
 
-PAYLOAD = 80
-CHUNK = PAYLOAD + 1
 HEARTBEAT_PERIOD = 0.1  # s, below the 1 s HEARTBEAT_TIMEOUT of TcpIpServer
-# frame ids the server sends, anything else means the 81-byte stream is misaligned
-SERVER_IDS = {CONTROL_FRAME_ID, STATUS_FRAME_ID, 10, 11, 15}
+# 128 bytes (pywisp.min.MAX_MIN_PAYLOAD) with AA AA sequences, the MIN stuffing of the server is tested with them
+PARAMS = [{'id': 20, 'msg': bytes(range(1, 9))}, {'id': 21, 'msg': bytes([0xaa, 0xaa, 0x55, 0xaa]) * 32}]
 CYCLE_MS = 100  # Cyclic#4, benchData.lTime step
 
 
@@ -163,7 +162,7 @@ def waitForServer(args, checkArsim):
 # ---------------------------------------------------------------- tests
 
 class Rig:
-    """ one TCP client: receive thread splitting 81-byte chunks, heartbeat thread (on from the start as pyWisp) """
+    """ one TCP client: MIN frames, receive thread, heartbeat thread (on from the start as pyWisp) """
 
     def __init__(self, args, connectTimeout=10.0):
         end = time.monotonic() + connectTimeout
@@ -183,6 +182,7 @@ class Rig:
         # the server drops a client that sends nothing for CLIENT_TIMEOUT (3 s)
         self._beat.set()
         self._lock = threading.Lock()
+        self._tx = pipe([Packer, self._sendAll])
         threading.Thread(target=self._rx, daemon=True).start()
         threading.Thread(target=self._heartbeat, daemon=True).start()
         # the OS accepts the connection at once, the PLC serves it only after it dropped the
@@ -205,22 +205,29 @@ class Rig:
         except OSError:
             pass
 
+    @coroutine
+    def _sendAll(self):
+        while True:
+            self.sock.sendall((yield))
+
+    @coroutine
+    def _collect(self):
+        while True:
+            fid, payload = (yield)
+            self.frames.put((fid, payload, time.monotonic()))
+
     def _rx(self):
-        buf = bytearray()
+        rx = pipe([Bytewise, HDRStuf, Unpacker, self._collect])
         try:
             while data := self.sock.recv(4096):
-                buf += data
-                while len(buf) >= CHUNK:
-                    self.frames.put((buf[0], bytes(buf[1:CHUNK]), time.monotonic()))
-                    del buf[:CHUNK]
+                rx.send(data)
         except OSError:
             pass
         self.closed.set()
 
     def send(self, frame):
-        msg = bytes(frame['msg'])
         with self._lock:
-            self.sock.sendall(bytes([frame['id']]) + msg + bytes(PAYLOAD - len(msg)))
+            self._tx.send((frame['id'], bytes(frame['msg'])))
 
     def heartbeat(self, on):
         self._beat.set() if on else self._beat.clear()
@@ -242,8 +249,6 @@ class Rig:
                 fid, payload, t = self.frames.get(timeout=left)
             except queue.Empty:
                 break
-            if fid not in SERVER_IDS:
-                raise AssertionError(f"unexpected frame id {fid}, stream misaligned")
             if result := pred(fid, payload, t):
                 return result
         raise AssertionError(f"no {what} within {timeout} s")
@@ -265,12 +270,7 @@ class Rig:
         self.send(controlFrame(Control.START))
         s = self.status(lambda s: s.running and s.startSeq == (before.startSeq + 1) & 0xff,
                         what="running status with incremented start counter")
-        return s, frameCrc(padded(paramFrames))
-
-
-def padded(frames):
-    """ the frames as the server receives them, see pywisp.TcpConnection.rigFrame """
-    return [{'id': f['id'], 'msg': bytes(f['msg']) + bytes(PAYLOAD - len(f['msg']))} for f in frames]
+        return s, frameCrc(paramFrames)
 
 
 def testIdleStatus(args):
@@ -282,7 +282,7 @@ def testIdleStatus(args):
 
 def testStartSyncStop(args):
     # a frame id no module handles, only counted for the start confirmation
-    params = [{'id': 20, 'msg': bytes(range(1, 9))}, {'id': 21, 'msg': b'\xff' * PAYLOAD}]
+    params = PARAMS
     with Rig(args) as rig:
         s, (count, crc) = rig.start(params)
         assert (s.startCount, s.startCrc) == (count, crc), \
@@ -291,7 +291,7 @@ def testStartSyncStop(args):
         rig.send(params[0])
         rig.send(syncFrame(42))
         s = rig.status(lambda s: s.syncId == 42, timeout=1.0, what="status for sync 42")
-        count, crc = frameCrc(padded(params[:1]))
+        count, crc = frameCrc(params[:1])
         assert (s.syncCount, s.syncCrc) == (count, crc), \
             f"sync confirmation {s.syncCount}/{s.syncCrc:#x}, expected {count}/{crc:#x}"
         assert s.running, "sync stopped the experiment"
@@ -302,7 +302,7 @@ def testStartSyncStop(args):
 
 def testSyncBeforeStart(args):
     """ as pywisp starts: parameters and a sync while idle, START once the sync is confirmed """
-    params = [{'id': 20, 'msg': bytes(range(1, 9))}, {'id': 21, 'msg': b'\xff' * PAYLOAD}]
+    params = PARAMS
     with Rig(args) as rig:
         rig.heartbeat(True)
         before = rig.status(lambda s: not s.running, what="idle status before the sync")
@@ -311,7 +311,7 @@ def testSyncBeforeStart(args):
             rig.send(f)
         rig.send(syncFrame(syncId))
         s = rig.status(lambda s: s.syncId == syncId, timeout=1.0, what=f"status for sync {syncId}")
-        count, crc = frameCrc(padded(params))
+        count, crc = frameCrc(params)
         assert (s.syncCount, s.syncCrc) == (count, crc), \
             f"sync confirmation {s.syncCount}/{s.syncCrc:#x}, expected {count}/{crc:#x}"
         assert not s.running, "sync started the experiment"
@@ -379,18 +379,17 @@ def testSilentClientIsDropped(args):
 
 
 def testReconnectAfterAbort(args):
-    """ client vanishes while running, the next client gets a clean, aligned stream """
+    """ client vanishes while running, the next client gets an idle status and its frames are decoded """
     rig = Rig(args)
     rig.start()
     rig.close()
     with Rig(args) as rig:
         rig.status(lambda s: not s.running, timeout=3.0, what="idle status after reconnect")
-        # read for a while, wait() fails on misaligned frame ids
-        try:
-            rig.wait(lambda *a: False, 1.0, "")
-        except AssertionError as e:
-            if "misaligned" in str(e):
-                raise
+        s, (count, crc) = rig.start(PARAMS)
+        assert (s.startCount, s.startCrc) == (count, crc), \
+            f"start confirmation {s.startCount}/{s.startCrc:#x}, expected {count}/{crc:#x}"
+        rig.send(controlFrame(Control.STOP))
+        rig.status(lambda s: not s.running, what="idle status after stop")
 
 
 TESTS = [testIdleStatus, testStartSyncStop, testSyncBeforeStart, testDataFrames, testMissedHeartbeat,

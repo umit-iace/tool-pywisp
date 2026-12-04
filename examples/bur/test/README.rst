@@ -3,7 +3,8 @@ ARsim test for the TCP-B&R example
 ==================================
 
 ``arsim_test.py`` builds the B&R server, starts it in ARsim (or installs it on a PLC) and runs a TCP integration
-test against it, without the pyWisp GUI.
+test against it, without the pyWisp GUI. It talks MIN frames as ``pywisp.TcpConnection`` does. The MIN codec of the
+server (``TcpIp/Min.h``) is also tested on the PC, without ARsim, by ``tests/test_bur_min.py`` (needs ``g++``).
 
 .. sphinx-marker
 
@@ -64,7 +65,7 @@ Tests
 ``testIdleStatus``
     the status frame (id 2) arrives while idle, version 1, not running
 ``testStartSyncStop``
-    start after two parameter frames: start counter, frame count and CRC32 match ``pywisp.min.frameCrc``;
+    start after two parameter frames (one of 128 bytes with ``AA AA`` sequences, which MIN stuffs): start counter, frame count and CRC32 match ``pywisp.min.frameCrc``;
     a sync confirms the frames since the last control frame; stop
 ``testSyncBeforeStart``
     as pyWisp starts: two parameter frames and a sync while idle, the status confirms their count and CRC32 and
@@ -78,4 +79,5 @@ Tests
 ``testSilentClientIsDropped``
     the server drops a client that sends nothing for 3 s
 ``testReconnectAfterAbort``
-    after a client vanished during a run, the next client gets an idle status and an aligned stream
+    after a client vanished during a run, the next client gets an idle status, and its start is confirmed
+    (the server dropped the partial MIN frame of the old client)
