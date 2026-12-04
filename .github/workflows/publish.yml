@@ -1,0 +1,71 @@
+# Publishes a release on PyPI and GitHub for each version tag, the tag is made by scripts/release.py:
+# runs the tests, builds the package, uploads it to PyPI and creates the GitHub release with the files,
+# the documentation of the tag is published by docs.yml
+#
+# Setup, once, on pypi.org: project pywisp -> Publishing -> add a trusted publisher for GitHub with
+# owner umit-iace, repository tool-pywisp, workflow publish.yml, environment pypi. No token is stored.
+name: publish
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Build
+        run: uv build
+
+      - name: Check
+        # the tag has to match __version__, otherwise PyPI gets another version than the tag says
+        run: |
+          uvx twine check --strict dist/*
+          ls "dist/pywisp-${GITHUB_REF_NAME#v}-py3-none-any.whl"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+  pypi:
+    needs: [test, build]
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      # trusted publishing
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Upload
+        # skips files already uploaded, e.g. when a failed run is restarted
+        run: uv publish --trusted-publishing always --check-url https://pypi.org/simple/
+
+  release:
+    needs: pypi
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "PyWisp ${GITHUB_REF_NAME#v}" --generate-notes

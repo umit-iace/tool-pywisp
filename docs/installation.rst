@@ -5,7 +5,15 @@ Installation
 General Options
 ---------------
 
-At the command line with `uv` installed::
+From PyPI, into the environment of your application::
+
+    $ pip install pywisp
+
+or with `uv`::
+
+    $ uv add pywisp
+
+For development, at the command line with `uv` installed::
 
     $ git clone https://github.com/umit-iace/tool-pywisp
     $ cd tool-pywisp
@@ -28,7 +36,7 @@ After installation is done, you can switch in the `WSL` enviroment with::
 and install the following packages::
 
     $ pacman -Syu
-    $ pacman -S python3 uv eigen cmake arm-none-eabi-gcc git make gcc libgl qt5-base
+    $ pacman -S python3 uv eigen cmake arm-none-eabi-gcc git make gcc libgl qt6-base
 
 Finally::
 

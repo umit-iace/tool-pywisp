@@ -1,15 +1,23 @@
 Welcome to PyWisp's documentation!
 ==================================
 
-PyWisp stands for *Python based Weird visualisation for test bench prototypes*.
+.. include:: ../README.rst
+   :start-after: .. readme-intro-start
+   :end-before: .. readme-intro-end
 
-PyWisp is targeted at students and researchers working in control engineering. It helps
-to implement and run a communication and visualization for a test bench. Based on the GUI
-concept of `PyMoskito <https://github.com/cklb/pymoskito>`_ it is easy to use, if you have
-experience with that kind of tools. It uses a similar modular structure to design a control
-flow for the test bench or rig.
+.. image:: images/pywisp.png
+   :alt: Image showing the toolbox at work
 
-Contents:
+.. include:: ../README.rst
+   :start-after: .. readme-features-start
+   :end-before: .. readme-features-end
+
+.. include:: ../README.rst
+   :start-after: .. readme-start-start
+   :end-before: .. readme-start-end
+
+Contents
+--------
 
 .. toctree::
   :maxdepth: 2
@@ -25,7 +33,7 @@ Contents:
   authors
 
 Indices and tables
-==================
+------------------
 
 * :ref:`genindex`
 * :ref:`modindex`
