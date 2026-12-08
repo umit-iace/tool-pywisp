@@ -288,8 +288,12 @@ class MainGui(QMainWindow):
         self.lastMeasList = QTreeWidget(self)
         self.lastMeasList.setHeaderLabels(["Experiment", "Start", "Duration"])
         self.lastMeasList.setRootIsDecorated(False)
-        self.lastMeasList.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.lastMeasList.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+        self.lastMeasList.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
+        actDeleteMeas = QAction(self.lastMeasList)
+        actDeleteMeas.setShortcut(QKeySequence.StandardKey.Delete)
+        actDeleteMeas.setShortcutContext(Qt.ShortcutContext.WidgetShortcut)
+        actDeleteMeas.triggered.connect(lambda: self.deleteLastMeas(self.lastMeasList.selectedItems()))
+        self.lastMeasList.addAction(actDeleteMeas)
         self.lastMeasDock.setWidget(self.lastMeasList)
         self.lastMeasList.itemDoubleClicked.connect(self.loadLastMeas)
         self.lastMeasList.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
@@ -680,32 +684,44 @@ class MainGui(QMainWindow):
         item = self.lastMeasList.itemAt(pos)
         if item is None:
             return
+        if not item.isSelected():
+            self.lastMeasList.setCurrentItem(item)
+        items = self.lastMeasList.selectedItems()
         menu = QMenu(self)
-        act = menu.addAction("Delete", lambda: self.deleteLastMeas(item))
+        menu.addAction("Load", lambda: self.loadLastMeas(item))
+        act = menu.addAction("Delete", lambda: self.deleteLastMeas(items))
+        act.setEnabled(any(self._lastMeasDeletable(i) for i in items))
+        menu.exec(self.lastMeasList.viewport().mapToGlobal(pos))
+
+    def _lastMeasDeletable(self, item):
         measurement = item.data(0, Qt.ItemDataRole.UserRole)
         # another instance writes to a store opened read-only
-        act.setEnabled(measurement is not self.session.runningMeasurement and
-                       not (self.session.storeReadOnly and measurement.storeId is not None))
-        # shows which measurement the menu and the confirmation refer to, the list has no user selection
-        item.setSelected(True)
-        menu.exec(self.lastMeasList.viewport().mapToGlobal(pos))
-        self.lastMeasList.clearSelection()
+        return (measurement is not self.session.runningMeasurement and
+                not (self.session.storeReadOnly and measurement.storeId is not None))
 
-    def deleteLastMeas(self, item):
+    def deleteLastMeas(self, items):
         """
-        Deletes the measurement of an item from the list and the database after asking the user.
-        :return: `True` if deleted
+        Deletes the measurements of the given items from the list and the database after asking the user, items that
+        cannot be deleted (running, read-only store) are skipped.
+        :return: `True` if at least one was deleted
         """
-        measurement = item.data(0, Qt.ItemDataRole.UserRole)
-        answer = QMessageBox.question(self, "Delete measurement",
-                                      f"Delete measurement '{item.text(0)}' permanently?")
-        if answer != QMessageBox.StandardButton.Yes or not self.session.deleteMeasurement(measurement):
+        items = [item for item in items if self._lastMeasDeletable(item)]
+        if not items:
             return False
-        self.lastMeasList.takeTopLevelItem(self.lastMeasList.indexOfTopLevelItem(item))
-        if item is self._currentLastMeasItem:
-            self._currentLastMeasItem = None
-            self.plotManager.showData({})
-        return True
+        what = f"measurement '{items[0].text(0)}'" if len(items) == 1 else f"{len(items)} measurements"
+        if QMessageBox.question(self, "Delete measurement", f"Delete {what} permanently?") \
+                != QMessageBox.StandardButton.Yes:
+            return False
+        deleted = False
+        for item in items:
+            if not self.session.deleteMeasurement(item.data(0, Qt.ItemDataRole.UserRole)):
+                continue
+            deleted = True
+            self.lastMeasList.takeTopLevelItem(self.lastMeasList.indexOfTopLevelItem(item))
+            if item is self._currentLastMeasItem:
+                self._currentLastMeasItem = None
+                self.plotManager.showData({})
+        return deleted
 
     def exportDone(self, success):
         if success:

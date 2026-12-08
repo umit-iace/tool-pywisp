@@ -1132,7 +1132,7 @@ def test_measurement_is_stored(gui, qtbot, monkeypatch):
     monkeypatch.setattr(QMenu, 'exec', lambda menu, *args: menus.append(menu))
     item = restarted.lastMeasList.topLevelItem(0)
     restarted._lastMeasContextMenu(restarted.lastMeasList.visualItemRect(item).center())
-    assert not menus[0].actions()[0].isEnabled()
+    assert not menus[0].actions()[1].isEnabled()
     # the numbering continues
     startExperiment(restarted)
     assert restarted.measurements[-1].number == 3 and restarted.measurements[-1].storeId is None
@@ -1158,9 +1158,9 @@ def test_delete_measurement(gui, monkeypatch):
     gui.stopExperiment()
     gui.loadLastMeas(gui.lastMeasList.topLevelItem(0))
     monkeypatch.setattr(QMessageBox, 'question', lambda *args: QMessageBox.StandardButton.No)
-    assert not gui.deleteLastMeas(gui.lastMeasList.topLevelItem(0))
+    assert not gui.deleteLastMeas([gui.lastMeasList.topLevelItem(0)])
     monkeypatch.setattr(QMessageBox, 'question', lambda *args: QMessageBox.StandardButton.Yes)
-    assert gui.deleteLastMeas(gui.lastMeasList.topLevelItem(0))
+    assert gui.deleteLastMeas([gui.lastMeasList.topLevelItem(0)])
     assert [m.number for m in gui.measurements] == [2] and gui.lastMeasList.topLevelItemCount() == 1
     assert [m.number for m in gui.session.store.list()] == [2]
     # the deleted measurement was shown
@@ -1171,19 +1171,32 @@ def test_running_measurement_cannot_be_deleted(gui, monkeypatch):
     startExperiment(gui)
     menus = []
     item = gui.lastMeasList.topLevelItem(0)
-    # the item is highlighted while the menu is open
-    monkeypatch.setattr(QMenu, 'exec', lambda menu, *args: menus.append((menu, item.isSelected())))
-    gui._lastMeasContextMenu(gui.lastMeasList.visualItemRect(item).center())
-    menu, selected = menus.pop()
-    assert selected and not item.isSelected()
-    assert menu.actions()[0].text() == "Delete"
     monkeypatch.setattr(QMenu, 'exec', lambda menu, *args: menus.append(menu))
-    menus.append(menu)
-    assert not menus[0].actions()[0].isEnabled()
+    gui._lastMeasContextMenu(gui.lastMeasList.visualItemRect(item).center())
+    # the right-clicked item gets selected
+    assert item.isSelected()
+    assert [a.text() for a in menus[0].actions()] == ["Load", "Delete"]
+    assert not menus[0].actions()[1].isEnabled()
+    assert not gui.deleteLastMeas([item])
     assert not gui.session.deleteMeasurement(gui.measurements[0])
     gui.stopExperiment()
     gui._lastMeasContextMenu(gui.lastMeasList.visualItemRect(item).center())
-    assert menus[1].actions()[0].isEnabled()
+    assert menus[1].actions()[1].isEnabled()
+
+
+def test_delete_selected_measurements_with_key(gui, qtbot, monkeypatch):
+    for _ in range(3):
+        startExperiment(gui)
+        gui.stopExperiment()
+    monkeypatch.setattr(QMessageBox, 'question', lambda *args: QMessageBox.StandardButton.Yes)
+    gui.lastMeasList.topLevelItem(0).setSelected(True)
+    gui.lastMeasList.topLevelItem(2).setSelected(True)
+    gui.show()
+    gui.activateWindow()
+    gui.lastMeasList.setFocus()
+    qtbot.waitUntil(gui.lastMeasList.hasFocus)
+    qtbot.keyClick(gui.lastMeasList, Qt.Key.Key_Delete)
+    assert [m.number for m in gui.measurements] == [2] and gui.lastMeasList.topLevelItemCount() == 1
 
 
 def test_store_errors_do_not_stop_the_run(gui, monkeypatch, caplog):
