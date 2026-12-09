@@ -3,12 +3,12 @@ The content of the remote dock: movable widgets that set parameters of the exper
 """
 import logging
 
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import QRect, Qt, pyqtSignal
 from PyQt6.QtWidgets import QApplication, QMenu, QWidget
 
 from ..config import dumpExperiments
 from .dialogs import RemoteWidgetEdit
-from .remote import REMOTE_WIDGETS, FreeLayout
+from .remote import REMOTE_WIDGETS, FreeLayout, MovableWidget
 
 __all__ = ["RemotePanel"]
 
@@ -23,8 +23,6 @@ class RemotePanel(QWidget):
     """
     #: parameters have been set by a widget, they should be sent to the rig
     parametersChanged = pyqtSignal()
-    #: the user wants to save the experiments
-    saveRequested = pyqtSignal()
 
     def __init__(self, interactor, parent=None):
         super().__init__(parent)
@@ -89,7 +87,12 @@ class RemotePanel(QWidget):
             return
         exp = self._settings()
         if not config:
-            config, ok = RemoteWidgetEdit.getData(exp=exp, **kwargs)
+            used = self._usedNames()
+            name = kwargs.pop('name', 'New')
+            unique, i = name, 2
+            while unique in used:
+                unique, i = f"{name} {i}", i + 1
+            config, ok = RemoteWidgetEdit.getData(exp=exp, usedNames=used, name=unique, **kwargs)
             if not ok:
                 return
             self._remote(create=True)[config['name']] = config
@@ -106,14 +109,16 @@ class RemotePanel(QWidget):
         widget.connectActivation(lambda wid: self.widgetActivated(wid))
         widget.editAction.triggered.connect(lambda _, widget=widget: self.configWidget(widget))
         widget.removeAction.triggered.connect(lambda _, widget=widget: self.removeWidget(widget))
-        if widget.label:
-            self.widgetLayout.addWidget(widget.label)
-
         position = config.get('position')
         if position is None:
-            # place new widgets in two columns
-            cnt = self.widgetLayout.count()
-            position = ((cnt % 2) * 200, (cnt // 2) * 40)
+            # first free place of two columns, removed widgets leave gaps
+            taken = [w.geometry() for w in self.widgets]
+            slot = 0
+            while any(QRect((slot % 2) * 200, (slot // 2) * 40, *cls.size).intersects(r) for r in taken):
+                slot += 1
+            position = ((slot % 2) * 200, (slot // 2) * 40)
+        if widget.label:
+            self.widgetLayout.addWidget(widget.label)
         widget.placeAt(*position)
         widget.onMoved = self.widgetMoved
         self.widgetLayout.addWidget(widget)
@@ -121,7 +126,8 @@ class RemotePanel(QWidget):
 
     def configWidget(self, widget, editWidget=True):
         """ edits a widget with the widget editor """
-        config, ok = RemoteWidgetEdit.getData(self._settings(), editWidget, **(widget.getData()))
+        config, ok = RemoteWidgetEdit.getData(self._settings(), editWidget, self._usedNames(widget),
+                                              **(widget.getData()))
         if not ok:
             return
         remote = self._remote(create=True)
@@ -130,6 +136,10 @@ class RemotePanel(QWidget):
         config['position'] = widget.position()
         remote[config['name']] = config
         widget.updateData()
+
+    def _usedNames(self, exclude=None):
+        """ names of the widgets besides `exclude` """
+        return {w.widgetName for w in self.widgets if isinstance(w, MovableWidget) and w is not exclude}
 
     def removeWidget(self, widget):
         remote = self._remote()
@@ -189,12 +199,9 @@ class RemotePanel(QWidget):
         menu = QMenu(self)
         addAction = menu.addAction("Add widget")
         menu.addSeparator()
-        saveAction = menu.addAction("Save experiments")
         copyAction = menu.addAction("Copy remote source")
         action = menu.exec(self.mapToGlobal(position))
         if action == addAction:
             self.addWidget()
-        elif action == saveAction:
-            self.saveRequested.emit()
         elif action == copyAction:
             self.copySource()

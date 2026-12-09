@@ -144,6 +144,8 @@ class MovableWidget:
     def showValue(self, module, parameter, value):
         """ shows a value another widget has set, if this widget belongs to the parameter """
 
+    moveHint = "Right click: edit or remove, hold the right mouse button to move"
+
     def __init__(self, name, label=None, shortcutKeyGp=None):
         self.widgetName = name
         self.label = label
@@ -157,8 +159,9 @@ class MovableWidget:
 
         # owned by the widget, so it is deleted together with it
         self.contextMenu = QMenu(self)
-        self.removeAction = self.contextMenu.addAction("Remove")
         self.editAction = self.contextMenu.addAction("Edit")
+        self.removeAction = self.contextMenu.addAction("Remove")
+        self.setToolTip(self.moveHint)
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.RightButton:
@@ -655,7 +658,8 @@ class MovableMultiButton(MovableWidget, QPushButton):
 
     def updateData(self):
         self.setText(self.widgetName + '\n' + f"{len(self.targets)} parameter")
-        self.setToolTip('\n'.join(f"{t['Module']}.{t['Parameter']} = {t['value']}" for t in self.targets))
+        self.setToolTip('\n'.join([f"{t['Module']}.{t['Parameter']} = {t['value']}" for t in self.targets]
+                                  + [self.moveHint]))
 
 
 # the order is the one of the widget editor

@@ -9,7 +9,8 @@ from PyQt6.QtCore import PYQT_VERSION_STR, QT_VERSION_STR, Qt, QRegularExpressio
 from PyQt6.QtGui import QGuiApplication, QIcon, QIntValidator, QKeySequence, QPixmap, QRegularExpressionValidator
 import serial.tools.list_ports
 from PyQt6.QtWidgets import QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QLabel, QLayout, \
-    QLineEdit, QPushButton, QSizePolicy, QStackedWidget, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
+    QLineEdit, QMessageBox, QPushButton, QSizePolicy, QStackedWidget, QTabWidget, QTreeWidget, QTreeWidgetItem, \
+    QVBoxLayout, QWidget
 
 from ..connection import SerialConnection, SocketConnection
 from ..utils import getResource
@@ -318,9 +319,11 @@ class RemoteWidgetEdit(QDialog):
     # floating point numbers
     numberRegex = "[-+]?[0-9]*\\.?[0-9]+([eE][-+]?[0-9]+)?"
 
-    def __init__(self, editWidget=False, **kwargs):
+    def __init__(self, editWidget=False, usedNames=(), **kwargs):
         parent = kwargs.get('parent')
         super(RemoteWidgetEdit, self).__init__(parent)
+        # names of the other widgets, the name is the key of the widget in the experiment
+        self.usedNames = set(usedNames)
         # config of the widget the fields are filled with
         self.initial = kwargs
         self.widgetType = kwargs.get('widgetType', 'PushButton')
@@ -507,6 +510,13 @@ class RemoteWidgetEdit(QDialog):
         for p in self.modules.get(module, []):
             self.paramList.addItem(p)
 
+    def accept(self):
+        name = self.nameText.text()
+        if not name or name in self.usedNames:
+            QMessageBox.warning(self, "Remote widget", f"The name '{name}' is empty or used by another widget.")
+            return
+        super().accept()
+
     def _getData(self):
         msg = dict()
         msg['name'] = self.nameText.text()
@@ -519,8 +529,8 @@ class RemoteWidgetEdit(QDialog):
         return msg
 
     @staticmethod
-    def getData(exp=None, editWidget=False, **kwargs):
-        dialog = RemoteWidgetEdit(exp=exp, editWidget=editWidget, **kwargs)
+    def getData(exp=None, editWidget=False, usedNames=(), **kwargs):
+        dialog = RemoteWidgetEdit(exp=exp, editWidget=editWidget, usedNames=usedNames, **kwargs)
         result = dialog.exec()
         msg = dialog._getData()
         dialog.widgetClass().completeConfig(msg, exp)

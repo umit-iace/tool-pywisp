@@ -501,7 +501,6 @@ class MainGui(QMainWindow):
         # remote dock
         self.remotePanel = RemotePanel(self.exp)
         self.remotePanel.parametersChanged.connect(self._sendRemoteParameters)
-        self.remotePanel.saveRequested.connect(lambda: self.saveExperiments())
         self.remoteDock.setWidget(self.remotePanel)
         self.runExp.connect(self.exp.runExperiment)
         self.stopExp.connect(self.exp.stopExperiment)

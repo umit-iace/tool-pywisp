@@ -180,7 +180,7 @@ Widgets can be moved by dragging them with the right mouse button. Their place i
 ``position`` entry, given as ``[x, y]`` in pixels. Widgets without a position are arranged in two columns.
 
 Widgets created, changed, moved or removed in the GUI are not saved automatically. Use ``File`` →
-``Save experiments`` (``Ctrl+S``) or ``Save experiments`` in the context menu of the ``Remote`` dock to write all
+``Save experiments`` (``Ctrl+S``) to write all
 experiments back to the loaded ``.sreg`` file, ``Save experiments as ...`` writes them to a new file. The current
 parameter values of the applied experiment are saved as well, a setting is written if it is already in the file or
 differs from the default of its module. After restoring a past measurement the parameters are not saved. Experiments

@@ -12,6 +12,7 @@ from pywisp.experimentModules import ExperimentModule
 from pywisp.settings import Settings
 from pywisp.widgets.dialogs import ConnectionSettingsDialog, DataIntDialog, DataTcpIpDialog, ExportDialog, \
     RemoteWidgetEdit, ShortcutCreator
+from pywisp.widgets import dialogs as pw_dialogs
 from pywisp.widgets.fileselector import FileSelector
 from pywisp.widgets.remote import REMOTE_WIDGETS
 
@@ -351,3 +352,15 @@ def test_about_dialog(qtbot):
     text = dialog.infoText()
     assert f"Version: {__version__}" in text
     assert "pyqtgraph: " in text
+
+
+def test_remote_widget_name_must_be_unique(qtbot, monkeypatch):
+    warnings = []
+    monkeypatch.setattr(pw_dialogs.QMessageBox, 'warning', lambda *args: warnings.append(args))
+    dialog = RemoteWidgetEdit(exp=EXP, usedNames={'New'})
+    qtbot.addWidget(dialog)
+    dialog.accept()
+    assert warnings and dialog.result() != QDialog.DialogCode.Accepted
+    dialog.nameText.setText('Other')
+    dialog.accept()
+    assert len(warnings) == 1 and dialog.result() == QDialog.DialogCode.Accepted

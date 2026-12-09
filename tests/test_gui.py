@@ -812,6 +812,32 @@ def test_moving_a_widget_updates_the_experiment(gui):
     assert gui._experiments[0]['Remote']['Go']['position'] == [180, 80]
 
 
+def test_new_widgets_get_unique_names_and_free_places(gui, monkeypatch):
+    # the widget editor is accepted with its defaults
+    monkeypatch.setattr(pw.widgets.dialogs.RemoteWidgetEdit, 'exec', lambda self: 1)
+    panel = gui.remotePanel
+    panel.addWidget()
+    panel.addWidget()
+    remote = gui._experiments[0]['Remote']
+    assert {'New', 'New 2'} <= set(remote)
+    panel.copySource()
+    copied = QApplication.clipboard().text()
+    assert all(f"{name}:" in copied for name in remote)
+
+    def named(name):
+        return next(w for w in panel.widgets if isinstance(w, MovableWidget) and w.widgetName == name)
+
+    position = named('New').position()
+    panel.removeWidget(named('New'))
+    assert 'New' not in remote and 'New 2' in remote
+    panel.addWidget()
+    assert named('New').position() == position
+    positions = [tuple(w.position()) for w in panel.widgets if isinstance(w, MovableWidget)]
+    assert len(set(positions)) == len(positions)
+    # the context menu shows Edit first
+    assert [a.text() for a in named('New').contextMenu.actions()] == ["Edit", "Remove"]
+
+
 def test_save_experiments(gui, tmp_path):
     configFile = tmp_path / "default.sreg"
     original = configFile.read_text()
