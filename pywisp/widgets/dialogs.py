@@ -92,13 +92,14 @@ class DataIntDialog(QDialog):
 class ExportDialog(QDialog):
     """
     Selection of the data points to export, array data points have a checkable child per element.
-    The checkbox "All" checks or unchecks all data points, "Parameters" (checked by default) selects whether the
-    logged parameters are exported too.
+    The logged parameters are below the node "Parameters" (checked by default), one node per module, as in the data
+    point tree. The checkbox "All" checks or unchecks everything.
 
     :param shown: data points as ``[(name, [element names])]``
+    :param parameters: names of the logged parameters (``'Module.setting'``)
     """
 
-    def __init__(self, shown, parent=None):
+    def __init__(self, shown, parameters=(), parent=None):
         super().__init__(parent)
         self.setWindowTitle("Export")
         self.setWindowIcon(QIcon(getResource("icon.svg")))
@@ -111,6 +112,16 @@ class ExportDialog(QDialog):
             item = self._addItem(self.tree, name)
             for element in elements:
                 self._addItem(item, element)
+        self.paramsItem = None
+        if parameters:
+            self.paramsItem = self._addItem(self.tree, "Parameters")
+            modules = {}
+            for name in parameters:
+                module = name.partition('.')[0]
+                if module not in modules:
+                    modules[module] = self._addItem(self.paramsItem, module)
+                self._addItem(modules[module], name)
+            self.paramsItem.setCheckState(0, Qt.CheckState.Checked)
         self.tree.itemChanged.connect(self._updateAllCheckBox)
         layout.addWidget(self.tree)
 
@@ -126,9 +137,7 @@ class ExportDialog(QDialog):
         self.allCheckBox = QCheckBox("All", self)
         self.allCheckBox.clicked.connect(lambda: self._checkAll())
         sideLayout.addWidget(self.allCheckBox)
-        self.paramsCheckBox = QCheckBox("Parameters", self)
-        self.paramsCheckBox.setChecked(True)
-        sideLayout.addWidget(self.paramsCheckBox)
+        self._updateAllCheckBox()
         sideLayout.addStretch()
         layout.addLayout(sideLayout)
 
@@ -159,18 +168,28 @@ class ExportDialog(QDialog):
         """ names of the checked buffers, the elements of an array data point or the data point itself """
         names = []
         for item in self._topLevelItems():
+            if item is self.paramsItem:
+                continue
             for it in [item.child(j) for j in range(item.childCount())] or [item]:
                 if it.checkState(0) == Qt.CheckState.Checked:
                     names.append(it.text(0))
         return names
 
+    def checkedParameters(self):
+        """ names of the checked parameters """
+        if self.paramsItem is None:
+            return []
+        return [param.text(0) for module in [self.paramsItem.child(i) for i in range(self.paramsItem.childCount())]
+                for param in [module.child(j) for j in range(module.childCount())]
+                if param.checkState(0) == Qt.CheckState.Checked]
+
     @staticmethod
-    def getDataPoints(shown, parent=None):
-        """ checked buffer names and whether to export the parameters, or `None` if cancelled """
-        dialog = ExportDialog(shown, parent)
+    def getDataPoints(shown, parameters=(), parent=None):
+        """ checked buffer names and checked parameter names, or `None` if cancelled """
+        dialog = ExportDialog(shown, parameters, parent)
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return None
-        return dialog.checkedDataPoints(), dialog.paramsCheckBox.isChecked()
+        return dialog.checkedDataPoints(), dialog.checkedParameters()
 
 
 class DataTcpIpDialog(QDialog):

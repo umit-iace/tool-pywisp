@@ -337,9 +337,20 @@ class TestFileSelector:
 
 def test_export_dialog_parameters(monkeypatch, qtbot):
     monkeypatch.setattr(ExportDialog, 'exec', lambda self: QDialog.DialogCode.Accepted)
-    assert ExportDialog.getDataPoints([('scalar', [])]) == ([], True)
-    monkeypatch.setattr(ExportDialog, 'exec', lambda self: self.paramsCheckBox.click() or QDialog.DialogCode.Accepted)
-    assert ExportDialog.getDataPoints([('scalar', [])]) == ([], False)
+    params = ['A.x', 'A.y', 'B.z']
+    # all parameters are checked by default
+    assert ExportDialog.getDataPoints([('scalar', [])], params) == ([], params)
+
+    def uncheckY(self):
+        self.paramsItem.child(0).child(1).setCheckState(0, Qt.CheckState.Unchecked)
+        assert self.paramsItem.checkState(0) == Qt.CheckState.PartiallyChecked
+        return QDialog.DialogCode.Accepted
+    monkeypatch.setattr(ExportDialog, 'exec', uncheckY)
+    assert ExportDialog.getDataPoints([('scalar', [])], params) == ([], ['A.x', 'B.z'])
+    monkeypatch.setattr(ExportDialog, 'exec', lambda self: self.allCheckBox.click() or QDialog.DialogCode.Accepted)
+    # "All" with the parameters checked and the data points not checks everything
+    assert ExportDialog.getDataPoints([('scalar', [])], params) == (['scalar'], params)
+    assert ExportDialog.getDataPoints([('scalar', [])]) == (['scalar'], [])
 
 
 def test_about_dialog(qtbot):

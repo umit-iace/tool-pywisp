@@ -1774,7 +1774,7 @@ def test_plot_manager_export_ends(gui, qtbot, tmp_path, monkeypatch):
     gui.updateData([frame(1000, 1.0)])
     gui.stopExperiment()
     monkeypatch.setattr(FileSelector, 'getSaveFileName', lambda self: str(tmp_path / "x.csv"))
-    monkeypatch.setattr(ExportDialog, 'getDataPoints', staticmethod(lambda shown, parent=None: ([shown[0][0]], True)))
+    monkeypatch.setattr(ExportDialog, 'getDataPoints', staticmethod(lambda shown, parameters=(), parent=None: ([shown[0][0]], list(parameters))))
     with qtbot.waitSignal(pm.exportDone, timeout=60000) as blocker:
         gui.actExport.trigger()
     assert blocker.args == [True]
