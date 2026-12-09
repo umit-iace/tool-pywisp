@@ -24,9 +24,9 @@ try:
     from yaml import CSafeLoader as SafeLoader
 except ImportError:
     from yaml import SafeLoader
-from PyQt6.QtCore import QSize, Qt, pyqtSlot, pyqtSignal, QModelIndex, QTimer, QCoreApplication, QLoggingCategory, QUrl
+from PyQt6.QtCore import QSignalBlocker, QSize, Qt, pyqtSlot, pyqtSignal, QModelIndex, QTimer, QCoreApplication, QLoggingCategory, QUrl
 from PyQt6.QtGui import QAction, QActionGroup, QBrush, QDesktopServices, QFontDatabase, QGuiApplication, QIcon, QKeySequence, QPalette, QPixmap
-from PyQt6.QtWidgets import QAbstractItemView, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow, QMenu, QSizePolicy, QSplashScreen, QStatusBar, QTextEdit, QStyle, QStyleOptionToolButton, QStylePainter, QToolBar, QToolButton, \
+from PyQt6.QtWidgets import QAbstractItemView, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow, QMenu, QSizePolicy, QSplashScreen, QSpinBox, QStatusBar, QTextEdit, QStyle, QStyleOptionToolButton, QStylePainter, QToolBar, QToolButton, \
     QTreeWidget, QTreeWidgetItem,     QDockWidget, QTabWidget, QVBoxLayout, QWidget
 from PyQt6.QtWidgets import QMessageBox
 
@@ -254,7 +254,26 @@ class MainGui(QMainWindow):
         # experiments are applied by a double click, the applied one is shown in bold and
         # the running one with a background, a selection would hide both
         self.experimentList.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
-        self.experimentDock.setWidget(self.experimentList)
+        # heartbeat of the applied experiment, like the moving window row of the data dock
+        self.heartbeatTime = QSpinBox()
+        self.heartbeatTime.setRange(0, 10000)
+        self.heartbeatTime.setSuffix(" ms")
+        self.heartbeatTime.setSpecialValueText("Off")
+        # applied on enter, focus loss or the arrows, not on every typed digit
+        self.heartbeatTime.setKeyboardTracking(False)
+        self.heartbeatTime.valueChanged.connect(self.setHeartbeatTime)
+        heartbeatRow = QHBoxLayout()
+        heartbeatRow.setContentsMargins(4, 2, 4, 2)
+        heartbeatRow.addWidget(QLabel("Heartbeat"))
+        heartbeatRow.addStretch()
+        heartbeatRow.addWidget(self.heartbeatTime)
+        experimentLayout = QVBoxLayout()
+        experimentLayout.setContentsMargins(0, 0, 0, 0)
+        experimentLayout.addWidget(self.experimentList)
+        experimentLayout.addLayout(heartbeatRow)
+        experimentWidget = QWidget()
+        experimentWidget.setLayout(experimentLayout)
+        self.experimentDock.setWidget(experimentWidget)
         self.experimentList.itemDoubleClicked.connect(self.experimentDoubleClicked)
         self._currentExperimentIndex = None
 
@@ -598,13 +617,21 @@ class MainGui(QMainWindow):
                                               current=self.config['RefreshTime'])
         if ok and refreshTime:
             refreshTime = int(refreshTime)
-            self.config['RefreshTime'] = refreshTime
-            # kept by the applied experiment, so re-applying and saving keep it
-            if self._currentExperimentIndex is not None:
-                self._experiments[self._currentExperimentIndex].setdefault('Config', {})['RefreshTime'] = refreshTime
+            self._setExperimentConfig('RefreshTime', refreshTime)
             if self.timer.isActive():
                 self.timer.setInterval(max(refreshTime, 40))
             self._logger.info(f"Set refresh time to {refreshTime}")
+
+    def _setExperimentConfig(self, key, value):
+        """ sets a config value, the applied experiment keeps it, so re-applying and saving keep it """
+        self.config[key] = value
+        if self._currentExperimentIndex is not None:
+            self._experiments[self._currentExperimentIndex].setdefault('Config', {})[key] = value
+
+    def setHeartbeatTime(self, heartbeatTime):
+        """ sets the heartbeat interval [ms] of the runs, 0 disables it, a running one changes at once """
+        self._setExperimentConfig('HeartbeatTime', heartbeatTime)
+        self.session.setHeartbeatTime(heartbeatTime)
 
     def updateCoordInfo(self, coords):
         """ shows the mouse position ``(x, y)`` in a plot in the status bar, ``None`` clears it """
@@ -949,6 +976,9 @@ class MainGui(QMainWindow):
     def configureConfig(self, idx):
         self.config = self.configDefaults.copy()
         self.config.update(self._experiments[idx].get('Config', {}))
+        # showing the value must not write it into the experiment
+        with QSignalBlocker(self.heartbeatTime):
+            self.heartbeatTime.setValue(int(self.config['HeartbeatTime']))
 
     def configureRemote(self, idx):
         self.remotePanel.setExperimentConfig(self._experiments[idx])

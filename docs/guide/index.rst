@@ -231,7 +231,8 @@ interrupted. The ``Config`` section of the ``.sreg`` file sets the interval of t
     HeartbeatTime: 100  # send a heartbeat every 100ms during a run
 
 With zero or without the entry no heartbeat is sent during the run, after it the heartbeat of the connection
-continues. Rigs built on tool-libs without heartbeat timeout ignore heartbeats. The B&R servers stop a run that
+continues. ``Heartbeat`` below the experiment list shows the interval of the applied experiment and changes it, also
+during a run, ``Save experiments`` writes it to the file. Rigs built on tool-libs without heartbeat timeout ignore heartbeats. The B&R servers stop a run that
 gets no heartbeat for 1 s and drop a silent client after 3 s, so they need both. If the rig misses the heartbeat, it stops the experiment and reports it with a control
 frame (see :ref:`control_frame`): `PyWisp` stops the experiment in the GUI and keeps the connection.
 Note that the embedded code on the rig itself also has to be configured to expect such a packet.

@@ -145,6 +145,12 @@ class Session(QObject):
         """
         return self.exp.setExperiment(exp)
 
+    def setHeartbeatTime(self, heartbeatTime):
+        """ changes the heartbeat interval [ms] of the runs, 0 disables it, it applies at once during a run """
+        self.heartbeatTime = heartbeatTime
+        if self.runningMeasurement is not None:
+            self.connectionManager.startHeartbeat(heartbeatTime)
+
     def start(self, heartbeatTime=0):
         """
         Sends the parameters of the applied experiment, once the rig confirmed them with a sync the

@@ -849,6 +849,31 @@ def test_refresh_time_applies_at_once_and_is_saved(gui, tmp_path):
     assert saved[0]['Config']['RefreshTime'] == 100
 
 
+def test_heartbeat_time_below_the_experiment_list(gui, qtbot, monkeypatch, tmp_path):
+    manager = gui.connectionManager
+    timer = manager.heartbeatTimer
+    monkeypatch.setattr(DummyConnection, "writeData", lambda self, data: None)
+    # applying shows the value without writing it into the experiment
+    assert gui.heartbeatTime.value() == gui.config['HeartbeatTime']
+    assert 'HeartbeatTime' not in gui._experiments[0].get('Config', {})
+    with mock.patch.object(DummyConnection, "_connect", return_value=True):
+        connectRig(gui, qtbot)
+    try:
+        startExperiment(gui)
+        gui.heartbeatTime.setValue(150)
+        assert timer.isActive() and timer.interval() == 150
+        gui.heartbeatTime.setValue(0)
+        assert not timer.isActive()
+        gui.heartbeatTime.setValue(200)
+        gui.stopExperiment()
+        assert timer.interval() == DummyConnection.heartbeatInterval
+    finally:
+        gui.disconnectRig()
+    assert gui.config['HeartbeatTime'] == 200
+    assert gui.saveExperiments()
+    assert savedExperiments(tmp_path / "default.sreg")[0]['Config']['HeartbeatTime'] == 200
+
+
 def test_save_experiments(gui, tmp_path):
     configFile = tmp_path / "default.sreg"
     original = configFile.read_text()
