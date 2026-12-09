@@ -1042,6 +1042,22 @@ def test_save_stores_the_parameters(gui, tmp_path):
     assert savedExperiments(tmp_path / "default.sreg")[1]['Dummy'] == {'gain': 5.0}
 
 
+def test_status_bar_shows_the_changed_config_file(gui, tmp_path):
+    label = gui.configFileLabel
+    assert label.text() == "default.sreg"
+    assert label.toolTip() == str(tmp_path / "default.sreg")
+    gui.exp.setParameter('Dummy', 'gain', 3.0)
+    gui._updateConfigFileLabel()
+    assert label.text() == "default.sreg*"
+    # checking does not write the parameter back
+    assert gui._experiments[0]['Dummy'] == {'gain': 2.0}
+    assert gui.saveExperiments()
+    assert label.text() == "default.sreg"
+    gui.remotePanel.removeWidget(gui.remotePanel.widgets[0])
+    gui._updateConfigFileLabel()
+    assert label.text() == "default.sreg*"
+
+
 def test_save_after_last_measurement_keeps_the_parameters(gui, tmp_path):
     startExperiment(gui)
     gui.stopExperiment()

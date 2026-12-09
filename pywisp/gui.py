@@ -1,4 +1,5 @@
 import argparse
+import copy
 import datetime
 import logging
 import os
@@ -175,7 +176,14 @@ class MainGui(QMainWindow):
         self.statusBar.addPermanentWidget(self.connectionLed, 0)
         self._setConnectionLed('red', "Not connected")
         self.statusbarLabel = QLabel("")
-        self.statusBar.addPermanentWidget(self.statusbarLabel, 1)
+        self.statusBar.addPermanentWidget(self.statusbarLabel, 0)
+        # name of the experiment file, with a * if the experiments were changed since it was opened or saved
+        sep = QFrame()
+        sep.setFrameShape(QFrame.Shape.VLine)
+        sep.setFrameShadow(QFrame.Shadow.Sunken)
+        self.statusBar.addPermanentWidget(sep)
+        self.configFileLabel = QLabel("")
+        self.statusBar.addPermanentWidget(self.configFileLabel, 1)
         # the mouse position in a plot and the times on the right, a caption in the color of disabled text and
         # the value in a fixed width font, so it does not jump while counting
         self.coordXLabel = self._addStatusValue("x", "mouse position in the plot", "")
@@ -507,6 +515,12 @@ class MainGui(QMainWindow):
         self._configFile = None
         self._fileExperiments = []
         self._backedUpFiles = set()
+        # what saving wrote or opening read, compared with what saving would write now
+        self._savedConfigText = None
+        # shortcut: polls instead of hooking every change (parameters, remote widgets, config), cheap for usual files
+        self._configFileTimer = QTimer(self)
+        self._configFileTimer.timeout.connect(lambda: self.isVisible() and self._updateConfigFileLabel())
+        self._configFileTimer.start(500)
 
         # sized when the window is shown
         self.standardDockState = (self.saveState(), self.plotArea.saveState())
@@ -907,6 +921,10 @@ class MainGui(QMainWindow):
             self._experiments = experiments
             self._fileExperiments = fileExperiments
             self._configFile = os.path.abspath(fileName)
+            # the index refers to the experiments of the previous file
+            self._currentExperimentIndex = None
+            self._savedConfigText = self._configText()
+            self._updateConfigFileLabel()
             self._openStore()
             self._logger.info(f"Loading {len(self._experiments)} experiments")
             return [exp.get('Name', f"Experiment {idx + 1}") if isinstance(exp, dict) else f"Experiment {idx + 1}"
@@ -931,11 +949,12 @@ class MainGui(QMainWindow):
 
         self.actSaveExperiments.setEnabled(True)
         self.actSaveExperimentsAs.setEnabled(True)
-        # the index refers to the experiments of the previous file
-        self._currentExperimentIndex = None
         self._updateExperimentsList()
         self._applyFirstExperiment()
         self.selectedExp = True
+        # applying writes nothing back, but the file is the reference only from here on
+        self._savedConfigText = self._configText()
+        self._updateConfigFileLabel()
         return True
 
     def openExperimentsDialog(self):
@@ -1461,20 +1480,24 @@ class MainGui(QMainWindow):
             return False
 
         self._configFile = fileName
+        self._savedConfigText = text
+        self._updateConfigFileLabel()
         self._backedUpFiles.add(fileName)
         self._logger.info(f"Saved experiments to {fileName}")
         self._openStore()
         return True
 
-    def _storeParameters(self):
+    def _storeParameters(self, experiments=None):
         """
         Writes the settings of the applied experiment back to it, those in the file and those that differ from the
         default of the module, so saving adds no defaults
+
+        :param experiments: the experiments to write to, defaults to the loaded ones
         """
         # a past measurement shows its own settings, not those of the experiment
         if not self.selectedExp or self._currentExperimentIndex is None:
             return
-        exp = self._experiments[self._currentExperimentIndex]
+        exp = (self._experiments if experiments is None else experiments)[self._currentExperimentIndex]
         current = self.exp.getExperiment()
         if current.pop('Name') != exp['Name']:
             return
@@ -1485,6 +1508,28 @@ class MainGui(QMainWindow):
             changed = {key: val for key, val in settings.items() if key in stored or val != defaults.get(key)}
             if changed:
                 exp[name] = {**stored, **changed}
+
+    def _configText(self):
+        """ the text saving would write, without changing the experiments, `None` if it cannot be written """
+        # one deepcopy keeps the experiments shared by both lists shared
+        experiments, fileExperiments = copy.deepcopy((self._experiments, self._fileExperiments))
+        self._storeParameters(experiments)
+        try:
+            return dumpExperiments(fileExperiments or experiments)
+        except yaml.YAMLError:
+            return None
+
+    def _updateConfigFileLabel(self):
+        """ shows the name of the experiment file, with a * if the experiments differ from it """
+        if self._configFile is None:
+            text, tooltip = "", ""
+        else:
+            changed = self._configText() != self._savedConfigText
+            text = os.path.basename(self._configFile) + ("*" if changed else "")
+            tooltip = self._configFile + ("\nchanged, not saved yet" if changed else "")
+        if text != self.configFileLabel.text():
+            self.configFileLabel.setText(text)
+            self.configFileLabel.setToolTip(tooltip)
 
     def saveExperimentsAs(self):
         """ asks for a file name and saves all experiments to it """
