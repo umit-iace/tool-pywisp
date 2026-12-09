@@ -838,6 +838,17 @@ def test_new_widgets_get_unique_names_and_free_places(gui, monkeypatch):
     assert [a.text() for a in named('New').contextMenu.actions()] == ["Edit", "Remove"]
 
 
+def test_refresh_time_applies_at_once_and_is_saved(gui, tmp_path):
+    startExperiment(gui)
+    with mock.patch.object(pw.gui.DataIntDialog, 'getData', return_value=(100, True)):
+        gui.setRefreshTime()
+    assert gui.timer.interval() == 100
+    gui.stopExperiment()
+    assert gui.saveExperiments()
+    saved = savedExperiments(tmp_path / "default.sreg")
+    assert saved[0]['Config']['RefreshTime'] == 100
+
+
 def test_save_experiments(gui, tmp_path):
     configFile = tmp_path / "default.sreg"
     original = configFile.read_text()

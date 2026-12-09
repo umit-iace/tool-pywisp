@@ -599,6 +599,11 @@ class MainGui(QMainWindow):
         if ok and refreshTime:
             refreshTime = int(refreshTime)
             self.config['RefreshTime'] = refreshTime
+            # kept by the applied experiment, so re-applying and saving keep it
+            if self._currentExperimentIndex is not None:
+                self._experiments[self._currentExperimentIndex].setdefault('Config', {})['RefreshTime'] = refreshTime
+            if self.timer.isActive():
+                self.timer.setInterval(max(refreshTime, 40))
             self._logger.info(f"Set refresh time to {refreshTime}")
 
     def updateCoordInfo(self, coords):
