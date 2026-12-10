@@ -92,3 +92,17 @@ Thumbs.db
 sh.exe.stackdump
 
 uv.lock
+
+# test output
+tests/test.csv
+tests/test.png
+tests/*.pkl
+coverage.xml
+report.xml
+.coverage
+
+# measurement databases of pywisp
+measurements.db
+*.db-wal
+*.db-shm
+*.db.lock

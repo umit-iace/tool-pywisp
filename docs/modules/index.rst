@@ -12,11 +12,17 @@ access any PyWisp module, or use this contents:
 .. toctree::
     :maxdepth: 2
 
+    buffer
     connection
     experimentModules
     experiments
+    export
     gui
+    measurement
     min
     registry
+    session
+    store
     utils
     visualization
+    widgets
