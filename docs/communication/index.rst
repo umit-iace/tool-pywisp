@@ -371,3 +371,9 @@ Messages of ``k.log`` and of the experiment (``started``, ``stopped``, ``timed o
 the message with the logger ``Rig`` (levels :data:`pywisp.min.RIG_LOG_LEVELS`, unknown ones as ``WARNING``). The log
 window shows it like ``12:00:00 - Rig - WARNING - ...`` in the color of the level. Messages longer than
 ``ConnectionManager.maxLogSize`` (1024 bytes) are dropped with a warning.
+
+A handler that cannot use a value (like ``unknown trajectory type`` above) has still received its frame, so the rig
+counts it and would confirm the parameters at the sync. A ``WARN`` or ``ERROR`` of the rig while a sync is pending
+therefore fails that sync: before the start the experiment is not started, during the run the parameters are sent
+once more and the experiment is stopped if the rig rejects them again. The rejected values are never shown as
+confirmed in the ``Rig`` column. Handlers should log rejected values with ``warn`` or ``error`` for this reason.

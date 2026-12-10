@@ -231,14 +231,16 @@ def test_generic_example_gui(sim, example, qtbot, tmp_path, connection):
         assert all(color == green for _, color in cells.values())
 
         qtbot.waitUntil(lambda: measurement.lastTime > 0.5, timeout=5000)
-        gui.exp.setParameter('DoublePendulum', 'Config', 1)
-        assert rigCells(gui)[('DoublePendulum', 'Config')] == ("0", red)
+        # a value the rig accepts, it rejects unknown ones with a log message (see test_rig_warning_fails_pending_syncs)
+        gui.exp.setParameter('Trajectory', 'Type', 2)
+        assert rigCells(gui)[('Trajectory', 'Type')] == ("1", red)
         assert gui.actSendChangedParameter.shortcut().toString() == "F8"
         gui.actSendChangedParameter.trigger()
-        qtbot.waitUntil(lambda: rigCells(gui)[('DoublePendulum', 'Config')] == ("1", green), timeout=5000)
-        log = measurement.parameters['DoublePendulum.Config']
-        assert log[0] == (0.0, 0) and log[-1][1] == 1 and log[-1][0] > 0.5
-        assert gui.exp.rigSettings['DoublePendulum'] == {'Config': 1}
+        qtbot.waitUntil(lambda: rigCells(gui)[('Trajectory', 'Type')] == ("2", green), timeout=5000)
+        log = measurement.parameters['Trajectory.Type']
+        assert log[0] == (0.0, 1) and log[-1][1] == 2 and log[-1][0] > 0.5
+        assert gui.exp.rigSettings['Trajectory']['Type'] == 2
+        assert gui.exp.runningExperiment
         gui.stopExperiment()
     finally:
         gui.disconnectRig()
@@ -255,9 +257,9 @@ def test_generic_example_gui(sim, example, qtbot, tmp_path, connection):
     params = ['DoublePendulum.Config', 'Trajectory.Type', 'Trajectory.times', 'Trajectory.values']
     assert sorted(df.columns[:4]) == params
     assert set(df.columns[4:]) and not set(df.columns[4:]) & set(params)
-    config = df['DoublePendulum.Config']
-    assert config.iloc[0] == 0 and config.iloc[-1] == 1
-    assert (df['Trajectory.Type'] == 1).all()
+    trajType = df['Trajectory.Type']
+    assert trajType.iloc[0] == 1 and trajType.iloc[-1] == 2
+    assert (df['DoublePendulum.Config'] == 0).all()
 
 
 HEADLESS = """

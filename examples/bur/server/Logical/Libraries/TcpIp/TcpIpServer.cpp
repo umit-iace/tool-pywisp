@@ -268,12 +268,34 @@ TcpIpServer::State TcpIpServer::write()
 /**
  * @brief writes outgoing frames as MIN frames to the currently unused outBuffer
  */
-void TcpIpServer::handleFrame(const Frame &frame)
+bool TcpIpServer::handleFrame(const Frame &frame)
 {
 	unsigned char b = !this->currentOutBuf;
 	/* prefer dropping frames to dying due to buffer overflows: minEncode writes nothing if the frame does not fit */
-	this->outBufferLen[b] += minEncode(frame, this->outBuffer[b] + this->outBufferLen[b],
+	unsigned int written = minEncode(frame, this->outBuffer[b] + this->outBufferLen[b],
 		sizeof(this->outBuffer[b]) - this->outBufferLen[b]);
+	this->outBufferLen[b] += written;
+	return written > 0;
+}
+
+/**
+ * @brief tells pyWisp with a warning in a log frame that a frame was dropped, as tool-libs Experiment does
+ */
+void TcpIpServer::reportUnhandled(unsigned char id)
+{
+	static const char text[] = "no handler for frame id ";
+	Frame log(LOG_ID);
+	unsigned char len = 0;
+	log.data.payload[len++] = 2;
+	for (unsigned int i = 0; i < sizeof(text) - 1; ++i)
+		log.data.payload[len++] = (unsigned char)text[i];
+	if (id >= 100)
+		log.data.payload[len++] = (unsigned char)('0' + id / 100);
+	if (id >= 10)
+		log.data.payload[len++] = (unsigned char)('0' + id / 10 % 10);
+	log.data.payload[len++] = (unsigned char)('0' + id % 10);
+	log.data.len = len;
+	this->handleFrame(log);
 }
 
 /**
@@ -298,15 +320,18 @@ void TcpIpServer::sync()
 		{
 			this->handleControl(frame);
 		}
-		else
+		else if (this->transp && this->transp->handleFrame(frame))
 		{
-			/* CRC32 over id, length and payload as received, as pywisp.min.frameCrc */
+			/* CRC32 over id, length and payload as received, as pywisp.min.frameCrc. Only handled frames are
+			 * counted, so pyWisp does not start the experiment with frames the testbench dropped */
 			this->rxCrc = crc32(this->rxCrc, &frame.data.id, 1);
 			this->rxCrc = crc32(this->rxCrc, &frame.data.len, 1);
 			this->rxCrc = crc32(this->rxCrc, frame.data.payload, frame.data.len);
 			this->rxCount++;
-			if (this->transp)
-				this->transp->handleFrame(frame);
+		}
+		else
+		{
+			this->reportUnhandled(frame.data.id);
 		}
 	}
 	this->inBufferLen = 0;

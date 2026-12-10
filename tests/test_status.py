@@ -138,6 +138,20 @@ def test_sync_without_confirmation_fails(manager, qtbot):
     assert 'no confirmation' in blocker.args[1]
 
 
+def test_silent_sync_rig_is_still_checked(manager, qtbot, monkeypatch):
+    """ a sync-capable rig that stopped answering is not taken for one without sync support """
+    sent = []
+    manager.write = sent.append
+    manager._onFrames([statusFrame(True, sync=(0, 0, 0))])
+    monkeypatch.setattr(manager, 'statusTimeout', 0)
+    assert manager._isStale(manager.rigStatus[1])
+    syncId = manager.sync(FRAMES)
+    assert sent == [{'id': 1, 'msg': bytes([0b110, syncId])}]
+    with qtbot.waitSignal(manager.syncFailed, timeout=1500) as blocker:
+        pass
+    assert blocker.args[0] == syncId
+
+
 def test_rigs_without_sync_support_get_no_sync(manager):
     sent = []
     manager.write = sent.append
@@ -213,3 +227,18 @@ def test_log_frame_too_long_is_dropped(manager, caplog):
     manager._onFrames([logFrame(1, "x" * 127, more=True)] * 9 + [logFrame(1, "end"), logFrame(1, "next")])
     assert rigRecords(caplog) == [(logging.INFO, "next")]
     assert "dropped" in caplog.text
+
+
+@pytest.mark.parametrize("level, fails", [(1, False), (2, True), (3, True)])
+def test_rig_warning_fails_pending_syncs(manager, qtbot, level, fails):
+    """ a handler that rejects a value counts its frame, its warning or error must not confirm the parameters """
+    manager.write = lambda data: None
+    manager._onFrames([statusFrame(True, sync=(0, 0, 0))])
+    syncId = manager.sync(FRAMES)
+    with qtbot.waitSignal(manager.syncFailed, timeout=0, raising=False) as failed, \
+            qtbot.waitSignal(manager.syncConfirmed, timeout=0, raising=False) as confirmed:
+        manager._onFrames([logFrame(level, "unknown trajectory type 10"),
+                           statusFrame(True, sync=(syncId, COUNT, CRC))])
+    assert failed.signal_triggered == fails and confirmed.signal_triggered != fails
+    if fails:
+        assert failed.args == [syncId, "the rig reported: unknown trajectory type 10"]

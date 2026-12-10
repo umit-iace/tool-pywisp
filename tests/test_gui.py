@@ -2024,6 +2024,36 @@ def test_start_without_confirmed_parameters(gui, sent, qtbot, confirm):
     assert "not confirmed" in gui._commError
 
 
+def test_silent_sync_rig_does_not_start(gui, sent, qtbot, monkeypatch):
+    """ a rig with sync support that stopped answering is not started unchecked, nothing shows as confirmed """
+    rigStatus(gui, sync=(0, 0, 0))
+    monkeypatch.setattr(gui.connectionManager, 'statusTimeout', 0)
+    gui.connectionManager.startTimeout = 100
+    with mock.patch("pywisp.gui.QMessageBox.warning") as warning:
+        startExperiment(gui)
+        qtbot.waitUntil(lambda: warning.called, timeout=2000)
+    assert START not in sent
+    assert gui.measurements == [] and not gui.exp.runningExperiment
+    assert not gui.exp.rigSettings
+
+
+@pytest.mark.parametrize("level", [2, 3])
+def test_rig_rejecting_a_parameter_does_not_start(gui, sent, level):
+    """ the handler of the rig counts the frame, but logs that it cannot use the value """
+    rigStatus(gui, sync=(0, 0, 0))
+    with mock.patch("pywisp.gui.QMessageBox.warning") as warning:
+        startExperiment(gui)
+        syncId, crc = gui.session._startSyncId, pw.frameCrc(sent)
+        gui.connectionManager._onFrames([pw.Frame(pw.LOG_FRAME_ID, bytes([level]) + b"unknown trajectory type 10")])
+        # the rig still confirms the frames, it has counted them
+        rigStatus(gui, sync=(syncId, *crc))
+    warning.assert_called_once()
+    assert "unknown trajectory type 10" in warning.call_args.args[2]
+    assert START not in sent
+    assert gui.measurements == [] and not gui.exp.runningExperiment
+    assert not gui.exp.rigSettings
+
+
 def test_rig_without_sync_starts_with_a_warning(gui, sent, caplog):
     rigStatus(gui)
     startExperiment(gui)

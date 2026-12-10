@@ -303,7 +303,13 @@ class ConnectionManager(QObject):
             return
         text = b"".join(self._logParts).decode("utf-8", errors="replace").rstrip()
         self._logParts = []
-        logging.getLogger("Rig").log(RIG_LOG_LEVELS.get(payload[0] & ~LOG_MORE, logging.WARNING), text)
+        level = RIG_LOG_LEVELS.get(payload[0] & ~LOG_MORE, logging.WARNING)
+        logging.getLogger("Rig").log(level, text)
+        # a handler that rejects a value still counts its frame, the rig logs the problem before it answers the sync
+        if level >= logging.WARNING:
+            for syncId in list(self._pendingSyncs):
+                del self._pendingSyncs[syncId]
+                self.syncFailed.emit(syncId, f"the rig reported: {text}")
 
     def _onStatus(self, status):
         last = self.rigStatus
@@ -401,7 +407,8 @@ class ConnectionManager(QObject):
         :return: the sync id, :attr:`syncConfirmed` or :attr:`syncFailed` follow with it,
             `None` if the rig does not support sync commands (nothing is sent then)
         """
-        if self.rigStatus is None or self.rigStatus[0].syncId is None or self._isStale(self.rigStatus[1]):
+        # a rig that went silent still supports sync, no answer fails the sync instead of skipping the check
+        if self.rigStatus is None or self.rigStatus[0].syncId is None:
             return None
         # ids 1..255, the rig reports 0 before the first sync
         self._syncId = self._syncId % 255 + 1

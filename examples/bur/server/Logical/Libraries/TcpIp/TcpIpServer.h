@@ -17,7 +17,8 @@
  *	The server is initialised and run using the BuR AsTCP library.
  *	It also implements the experiment control of pyWisp like the tool-libs `Experiment`:
  *	control frames (id 1: start, stop, heartbeat, sync) are handled here and not passed to
- *	the transport, a status frame (id 2) is sent periodically. Frames are sent and received as MIN frames (Min.h). Ids 3..5 are reserved for further system frames.
+ *	the transport, a status frame (id 2) is sent periodically. Frames are sent and received as MIN frames (Min.h). Frames without a handler in the transport are not counted for the start check
+ *	and reported with a log frame (id 3). Ids 4..5 are reserved for further system frames.
  */
 class TcpIpServer: public Comm{
 	public:
@@ -36,6 +37,8 @@ class TcpIpServer: public Comm{
 	static const unsigned char CONTROL_ID = 1;
 	/** frame id of the status sent to pyWisp (pywisp.min.STATUS_FRAME_ID) */
 	static const unsigned char STATUS_ID = 2;
+	/** frame id of log messages to pyWisp (pywisp.min.LOG_FRAME_ID): [level][text], level 2 is a warning */
+	static const unsigned char LOG_ID = 3;
 	/** [ms] period of the status frame, as tool-libs `Experiment::enableStatus` */
 	static const unsigned long STATUS_PERIOD = 250;
 	/** [ms] the experiment stops without heartbeat for this time, pyWisp's HeartbeatTime must be shorter */
@@ -90,6 +93,7 @@ class TcpIpServer: public Comm{
 	State read();
 	State write();
 	void handleControl(const Frame &frame);
+	void reportUnhandled(unsigned char id);
 	void sendStatus();
 	void resetSession();
 	unsigned short closeSocket(unsigned long &ident);
@@ -127,8 +131,8 @@ class TcpIpServer: public Comm{
 
 	/** readonly pointer to server status */
 	const State &state;
-	/** Method to queue communication frame */
-	void handleFrame(const Frame &frame);
+	/** Method to queue communication frame, false if it does not fit into the buffer */
+	bool handleFrame(const Frame &frame);
 	/** Method to register the transport protocol instance */
 	void registerListener(Comm *transp);
 

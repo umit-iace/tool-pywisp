@@ -31,20 +31,22 @@ void Transport::sendData() {
 
 /*
  * @brief handles all frames arriving at the testbench, the control frames (id 1) are handled by the TcpIpServer
+ * @return false for ids without a handler
  */
-void Transport::handleFrame(const Frame &frame)
+bool Transport::handleFrame(const Frame &frame)
 {
 	switch (frame.data.id) {
 		case 12:
 			unpackBenchData(frame);
-			break;
+			return true;
 		case 13:
 			unpackTrajRampData(frame);
-			break;
+			return true;
 		case 14:
 			unpackTrajSeriesData(frame);
-			break;
-		default:;
+			return true;
+		default:
+			return false;
 	}
 }
 

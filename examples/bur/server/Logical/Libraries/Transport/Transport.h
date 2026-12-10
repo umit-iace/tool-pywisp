@@ -12,7 +12,7 @@ class Transport: public Comm {
 	public:
 	Transport() : tcp(0) { reset(); }
 
-	void handleFrame(const Frame &frame);
+	bool handleFrame(const Frame &frame);
 
 	void sendData();
 
