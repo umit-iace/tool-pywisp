@@ -108,7 +108,6 @@ class Session(QObject):
         self._startConfirmed = False
         self._startRetried = False
         # sync id of all parameters sent again after a failed sync, None if none is pending
-        self._recoverySyncId = None
         # sync id of the parameters sent before the start, None if none is pending
         self._startSyncId = None
         # settings sent with the pending syncs {syncId: {module: settings}}, confirmed with the sync
@@ -225,7 +224,6 @@ class Session(QObject):
         self.connectionManager.cancelStartCheck()
         self.connectionManager.cancelSyncChecks()
         self._startConfirmed = False
-        self._recoverySyncId = None
         self._startSyncId = None
         self._syncSnapshots.clear()
         self.exp.stopExperiment()
@@ -278,15 +276,12 @@ class Session(QObject):
             self._beginRun([])
             return
         self._logParameters(changes)
-        if syncId == self._recoverySyncId:
-            self._recoverySyncId = None
-            self.commError.emit(None)
-            self._logger.info("Parameters confirmed by the rig after sending them again")
 
     def _onSyncFailed(self, syncId, reason):
         """
         Does not start the experiment if the parameters sent before the start are not confirmed.
-        During the run all parameters are sent once more, the experiment is stopped if they are not confirmed either.
+        During the run the rig keeps its previous values (shown in the rig column), nothing is sent again and the
+        experiment goes on, e.g. after a typo in a parameter. The rig stops by itself after an error.
         """
         self._syncSnapshots.pop(syncId, None)
         if syncId == self._startSyncId:
@@ -299,17 +294,7 @@ class Session(QObject):
             return
         if not self.isActive:
             return
-        if self._recoverySyncId is not None:
-            if syncId == self._recoverySyncId:
-                self._logger.error(f"Parameters not confirmed, experiment stopped: {reason}")
-                self.commError.emit(f"Parameters not confirmed, experiment stopped: {reason}")
-                self.stop()
-            # older changes are covered by sending all parameters again
-            return
-        self._logger.warning(f"Parameters not confirmed, sending all of them again: {reason}")
-        self.commError.emit(f"Parameters not confirmed, sending all of them again: {reason}")
-        self.connectionManager.cancelSyncChecks()
-        self._recoverySyncId = self._syncParameters(self.exp.sendParameterExperiment())
+        self._logger.warning(f"Parameters not confirmed, the rig keeps its previous values: {reason}")
 
     def _onStartConfirmed(self):
         if not self.isActive:

@@ -269,9 +269,10 @@ status) are started right away with a warning in the log, rigs without status fr
         Note over PyWisp,ConnectionManager: startFailed: start once more with a new sync,<br/>stop after the second failure
 
 Parameters sent during the run (remote widgets, *Send parameters*, *Send changed parameter* F8) are followed by a
-sync as well. If the confirmation is missing for 1 s or the rig received other frames, PyWisp sends all parameters of
-the experiment again, which is correct even if further changes were sent meanwhile. If these are not confirmed
-either, the experiment is stopped. To rigs without sync support no sync command is sent.
+sync as well. If the confirmation is missing for 1 s or the rig received other frames (e.g. its handler rejected a
+value, a typo in a controller type), the change is not confirmed: the *Rig* column keeps the previous values of the
+rig and stays red, PyWisp logs a warning and shows the messages of the rig. Nothing is sent again and the experiment
+goes on, the rig stops it by itself after an error. To rigs without sync support no sync command is sent.
 
 .. mermaid::
     :caption: Parameter change during a run
@@ -294,17 +295,7 @@ either, the experiment is stopped. To rigs without sync support no sync command 
             Note over PyWisp: confirmSettings: Rig column green,<br/>logParameters(lastTime, changes)
         else mismatch or no answer within 1 s
             ConnectionManager-->>PyWisp: syncFailed(k, reason)
-            PyWisp->>Experiment: all parameters (sendParameterExperiment)
-            PyWisp->>ConnectionManager: sync(expected)
-            ConnectionManager->>Experiment: recovery sync (sync id m)
-            alt confirmed
-                Experiment-->>ConnectionManager: status (sync id m, syncCount, syncCrc)
-                ConnectionManager-->>PyWisp: syncConfirmed(m)
-                Note over PyWisp: Rig column green, changes logged
-            else failed again
-                ConnectionManager-->>PyWisp: syncFailed(m, reason)
-                PyWisp->>Experiment: stop (stopExperiment)
-            end
+            Note over PyWisp: warning logged, Rig column keeps the previous values (red),<br/>the run goes on
         end
 
 The confirmed values are shown in the column *Rig* of the parameter view: green if they equal the value in the
@@ -362,7 +353,7 @@ with ``Logger::bit``, messages of other levels stay local:
     e.enableLog(out, Logger::bit(Logger::INFO) | Logger::bit(Logger::WARN) | Logger::bit(Logger::ERROR));
 
     k.log.info("trajectory type set to %s\n", name);
-    k.log.error("unknown trajectory type %u\n", t);
+    k.log.warn("unknown trajectory type %u\n", t);
 
 Messages of ``k.log`` and of the experiment (``started``, ``stopped``, ``timed out!``) are sent. The payload is
 ``[hdr][text...]``: bits 0..6 of ``hdr`` are the level (0 ``NONE``, 1 ``INFO``, 2 ``WARN``, 3 ``ERROR``), bit 7
@@ -372,8 +363,26 @@ the message with the logger ``Rig`` (levels :data:`pywisp.min.RIG_LOG_LEVELS`, u
 window shows it like ``12:00:00 - Rig - WARNING - ...`` in the color of the level. Messages longer than
 ``ConnectionManager.maxLogSize`` (1024 bytes) are dropped with a warning.
 
-A handler that cannot use a value (like ``unknown trajectory type`` above) has still received its frame, so the rig
-counts it and would confirm the parameters at the sync. A ``WARN`` or ``ERROR`` of the rig while a sync is pending
-therefore fails that sync: before the start the experiment is not started, during the run the parameters are sent
-once more and the experiment is stopped if the rig rejects them again. The rejected values are never shown as
-confirmed in the ``Rig`` column. Handlers should log rejected values with ``warn`` or ``error`` for this reason.
+The levels are used like this: ``ERROR`` for everything that makes the rig stop the experiment (missed heartbeat,
+NaN in the controller or the trajectory, motor fault, ...), ``WARN`` for everything that may confuse or cause problems
+later, while the rig keeps doing its job (unknown trajectory type, trajectory changed during a run, frame without a
+handler, frame with garbage, ...).
+
+A handler that cannot use a value (like ``unknown trajectory type`` above) returns ``false``, the rig then does not
+count its frame and logs ``frame id <id> rejected by its handler`` as warning. Count and CRC32 of the sync no longer
+match what pyWisp sent, so the sync fails: before the start the experiment is not started, during the run the
+rig keeps its previous values and the run goes on. The rejected values are never shown as confirmed in the ``Rig``
+column. Log messages are only shown, they never decide whether parameters are confirmed: log frames may get lost or
+arrive late, count and CRC32 of the sync do not. A handler returning ``void`` accepts every frame:
+
+.. code-block:: cpp
+
+    bool setTrajType(Frame &f) {
+        auto t = f.unpack<TrajType::Type>();
+        if (t > TrajType::POLY) {
+            k.log.warn("unknown trajectory type %u\n", (unsigned) t);
+            return false;
+        }
+        trajType.mkType(t);
+        return true;
+    }

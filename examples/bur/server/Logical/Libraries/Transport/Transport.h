@@ -12,7 +12,7 @@ class Transport: public Comm {
 	public:
 	Transport() : tcp(0) { reset(); }
 
-	bool handleFrame(const Frame &frame);
+	Result handleFrame(const Frame &frame);
 
 	void sendData();
 
@@ -30,7 +30,7 @@ class Transport: public Comm {
 
 	void unpackTrajRampData(Frame frame);
 
-	void unpackTrajSeriesData(Frame frame);
+	bool unpackTrajSeriesData(Frame frame);
 };
 
 #endif //TRANSPORT_CLASS_H

@@ -127,7 +127,20 @@ A control frame sent by the rig reports that the rig stopped the experiment by i
     * - missing or ``0``
       - the rig missed the heartbeat (tool-libs ``Experiment::setHeartbeatTimeout``, the B&R example server)
     * - ``1`` - ``255``
-      - the rig stopped the experiment because of an error, the value is a rig specific error code
+      - the rig stopped the experiment because of an error, the value is a rig specific error code (tool-libs
+        ``Experiment::fail``)
+
+With tool-libs the rig stops the experiment because of an error with ``e.fail(code, fmt, ...)``: it logs the message
+as ``ERROR`` (sent to pyWisp as log frame if enabled) and sends the control frame with the code, e.g. in
+``examples/generic``:
+
+.. code-block:: cpp
+
+    enum Error : uint8_t {NAN_STATE = 1, NAN_TRAJ = 2};
+
+    void check(uint32_t, uint32_t) {
+        if (!doublePendulum.state.allFinite()) e.fail(NAN_STATE, "NaN in the pendulum state\n");
+    }
 
 PyWisp stops the experiment in the GUI, keeps the connection, logs the reason and shows it in the tooltip of the
 connection light ("the rig missed the heartbeat and stopped the experiment" or "the rig stopped the experiment

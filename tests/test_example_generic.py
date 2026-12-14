@@ -231,7 +231,7 @@ def test_generic_example_gui(sim, example, qtbot, tmp_path, connection):
         assert all(color == green for _, color in cells.values())
 
         qtbot.waitUntil(lambda: measurement.lastTime > 0.5, timeout=5000)
-        # a value the rig accepts, it rejects unknown ones with a log message (see test_rig_warning_fails_pending_syncs)
+        # a value the rig accepts, it rejects unknown ones and does not confirm them
         gui.exp.setParameter('Trajectory', 'Type', 2)
         assert rigCells(gui)[('Trajectory', 'Type')] == ("1", red)
         assert gui.actSendChangedParameter.shortcut().toString() == "F8"

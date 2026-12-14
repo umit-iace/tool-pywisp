@@ -304,12 +304,8 @@ class ConnectionManager(QObject):
         text = b"".join(self._logParts).decode("utf-8", errors="replace").rstrip()
         self._logParts = []
         level = RIG_LOG_LEVELS.get(payload[0] & ~LOG_MORE, logging.WARNING)
+        # only shown: log frames may get lost or arrive late, count and CRC of the syncs decide
         logging.getLogger("Rig").log(level, text)
-        # a handler that rejects a value still counts its frame, the rig logs the problem before it answers the sync
-        if level >= logging.WARNING:
-            for syncId in list(self._pendingSyncs):
-                del self._pendingSyncs[syncId]
-                self.syncFailed.emit(syncId, f"the rig reported: {text}")
 
     def _onStatus(self, status):
         last = self.rigStatus

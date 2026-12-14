@@ -323,7 +323,7 @@ class ExperimentInteractor(QObject):
             # payload[0] is 0 (stop), the optional payload[1] the reason
             reason = frame.payload[1] if len(frame.payload) > 1 else 0
             self.stopExperiment(broadcast=False)
-            self._logger.warning(rigStopReason(reason))
+            self._logger.error(rigStopReason(reason))
             if reason == 0:
                 self.missedbeat.emit()
             self.rigStopped.emit(reason)
@@ -356,12 +356,13 @@ class ExperimentInteractor(QObject):
         cnt = self._frameErrors.get(name, 0) + 1
         self._frameErrors[name] = cnt
         if cnt == 1:
-            self._logger.exception(f"Module '{name}' failed to handle frame {frame.id}, "
-                                   f"further errors of this module are suppressed")
+            # a warning: a frame with garbage is dropped, the run goes on
+            self._logger.warning(f"Module '{name}' failed to handle frame {frame.id}, "
+                                 f"further errors of this module are suppressed", exc_info=True)
 
     def _logFrameErrorSummary(self):
         for name, cnt in self._frameErrors.items():
-            self._logger.error(f"Module '{name}' failed to handle {cnt} frame(s)")
+            self._logger.warning(f"Module '{name}' failed to handle {cnt} frame(s)")
         self._frameErrors = {}
 
     def _collectParams(self, mod, name, funcName, settings, abort=False):

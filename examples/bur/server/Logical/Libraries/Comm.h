@@ -12,8 +12,11 @@
  */
 class Comm {
 	public:
-	/** @return whether the frame was handled, the TcpIpServer counts only those for the start check of pyWisp */
-	virtual bool handleFrame(const Frame &frame) = 0;
+	/** what became of a frame, as tool-libs FrameRegistry::Result */
+	enum Result { UNHANDLED, REJECTED, ACCEPTED };
+	/** @return the TcpIpServer counts only accepted frames for the start check of pyWisp, a rejected one
+	 *  (e.g. an invalid value) or one without a handler is not confirmed, so pyWisp does not start */
+	virtual Result handleFrame(const Frame &frame) = 0;
 };
 
 #endif

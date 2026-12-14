@@ -45,5 +45,7 @@ The experiment control works like the ``Experiment`` of tool-libs:
   while connected (``heartbeatInterval`` of the connection, must not be 0 for this server).
 - The status frame (``pywisp.min.RigStatus``) is sent every 250 ms (with a 100 ms cycle every 300 ms), at a start
   and at a sync. It carries the number and the CRC32 of the frames received before the start or sync, so pyWisp
-  can check that the parameters arrived. Only frames the transport handles are counted (``Comm::handleFrame``
-  returns ``true``), others are reported to pyWisp with a warning in a log frame (id 3), so the start is aborted.
+  can check that the parameters arrived. Only frames the transport accepts are counted (``Comm::handleFrame``
+  returns ``ACCEPTED``). Frames without a handler (``UNHANDLED``) or with a value it cannot use (``REJECTED``, e.g. a
+  series that is too long) are not counted, so the sync does not match and pyWisp does not start, and they are
+  reported with a warning in a log frame (id 3).

@@ -93,7 +93,7 @@ class TcpIpServer: public Comm{
 	State read();
 	State write();
 	void handleControl(const Frame &frame);
-	void reportUnhandled(unsigned char id);
+	void reportFrame(unsigned char id, bool rejected);
 	void sendStatus();
 	void resetSession();
 	unsigned short closeSocket(unsigned long &ident);
@@ -132,7 +132,7 @@ class TcpIpServer: public Comm{
 	/** readonly pointer to server status */
 	const State &state;
 	/** Method to queue communication frame, false if it does not fit into the buffer */
-	bool handleFrame(const Frame &frame);
+	Result handleFrame(const Frame &frame);
 	/** Method to register the transport protocol instance */
 	void registerListener(Comm *transp);
 

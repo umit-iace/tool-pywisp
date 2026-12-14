@@ -229,16 +229,13 @@ def test_log_frame_too_long_is_dropped(manager, caplog):
     assert "dropped" in caplog.text
 
 
-@pytest.mark.parametrize("level, fails", [(1, False), (2, True), (3, True)])
-def test_rig_warning_fails_pending_syncs(manager, qtbot, level, fails):
-    """ a handler that rejects a value counts its frame, its warning or error must not confirm the parameters """
+@pytest.mark.parametrize("level", [1, 2, 3])
+def test_rig_log_does_not_decide_syncs(manager, qtbot, level):
+    """ only count and CRC decide a sync, log frames may get lost or arrive late, they are just shown """
     manager.write = lambda data: None
     manager._onFrames([statusFrame(True, sync=(0, 0, 0))])
     syncId = manager.sync(FRAMES)
-    with qtbot.waitSignal(manager.syncFailed, timeout=0, raising=False) as failed, \
-            qtbot.waitSignal(manager.syncConfirmed, timeout=0, raising=False) as confirmed:
+    with qtbot.waitSignal(manager.syncConfirmed, timeout=0) as confirmed:
         manager._onFrames([logFrame(level, "unknown trajectory type 10"),
                            statusFrame(True, sync=(syncId, COUNT, CRC))])
-    assert failed.signal_triggered == fails and confirmed.signal_triggered != fails
-    if fails:
-        assert failed.args == [syncId, "the rig reported: unknown trajectory type 10"]
+    assert confirmed.args[0] == syncId

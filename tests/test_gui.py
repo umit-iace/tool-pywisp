@@ -2037,18 +2037,17 @@ def test_silent_sync_rig_does_not_start(gui, sent, qtbot, monkeypatch):
     assert not gui.exp.rigSettings
 
 
-@pytest.mark.parametrize("level", [2, 3])
-def test_rig_rejecting_a_parameter_does_not_start(gui, sent, level):
-    """ the handler of the rig counts the frame, but logs that it cannot use the value """
+def test_rig_rejecting_a_parameter_does_not_start(gui, sent):
+    """ the handler of the rig rejects a value, the rig does not count its frame and logs a warning """
     rigStatus(gui, sync=(0, 0, 0))
     with mock.patch("pywisp.gui.QMessageBox.warning") as warning:
         startExperiment(gui)
-        syncId, crc = gui.session._startSyncId, pw.frameCrc(sent)
-        gui.connectionManager._onFrames([pw.Frame(pw.LOG_FRAME_ID, bytes([level]) + b"unknown trajectory type 10")])
-        # the rig still confirms the frames, it has counted them
-        rigStatus(gui, sync=(syncId, *crc))
+        syncId = gui.session._startSyncId
+        params = [f for f in sent if f['id'] != pw.CONTROL_FRAME_ID]
+        assert params
+        rigStatus(gui, sync=(syncId, *pw.frameCrc(params[1:])))
     warning.assert_called_once()
-    assert "unknown trajectory type 10" in warning.call_args.args[2]
+    assert "not confirmed" in warning.call_args.args[2]
     assert START not in sent
     assert gui.measurements == [] and not gui.exp.runningExperiment
     assert not gui.exp.rigSettings
@@ -2080,6 +2079,38 @@ def test_changed_parameters_are_logged_once_confirmed(gui, sent):
     rigStatus(gui, running=True, seq=1, sync=(syncId, *pw.frameCrc(sent[count:])))
     assert gui.measurements[-1].parameters == {'Dummy.gain': [(0.0, 2.0), (1.5, 3.0)]}
     assert rigCell(gui) == ("3.0", green)
+    gui.stopExperiment()
+
+
+def test_rejected_parameter_during_the_run_keeps_running(gui, sent, caplog):
+    """ e.g. a typo: the rig rejects the value and does not count it, nothing is sent again, the run goes on """
+    red = pw.ExperimentView.RIG_COLORS[False]
+    startConfirmed(gui, sent)
+    gui.exp.setParameter('Dummy', 'gain', 3.0)
+    count = len(sent)
+    gui.sendChangedParameter()
+    assert len(sent) == count + 1
+    syncId = gui.connectionManager._syncId
+    rigStatus(gui, running=True, seq=1, sync=(syncId, 0, 0))
+    assert len(sent) == count + 1
+    assert gui.exp.runningExperiment and gui.actStopExperiment.isEnabled()
+    assert gui.measurements[-1].parameters == {'Dummy.gain': [(0.0, 2.0)]}
+    assert rigCell(gui) == ("2.0", red)
+    assert "the rig keeps its previous values" in caplog.text
+    gui.stopExperiment()
+
+
+def test_rig_warning_during_the_run_keeps_confirmed_parameters(gui, sent):
+    """ during the run a warning (e.g. trajectory changed while running) does not decide, count and CRC do """
+    startConfirmed(gui, sent)
+    gui.exp.setParameter('Dummy', 'gain', 3.0)
+    count = len(sent)
+    gui.sendChangedParameter()
+    syncId = gui.connectionManager._syncId
+    gui.connectionManager._onFrames([pw.Frame(pw.LOG_FRAME_ID, bytes([2]) + b"trajectory changed during the run")])
+    rigStatus(gui, running=True, seq=1, sync=(syncId, *pw.frameCrc(sent[count:])))
+    assert gui.measurements[-1].parameters == {'Dummy.gain': [(0.0, 2.0), (0.0, 3.0)]}
+    assert gui.exp.runningExperiment
     gui.stopExperiment()
 
 

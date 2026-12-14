@@ -31,22 +31,21 @@ void Transport::sendData() {
 
 /*
  * @brief handles all frames arriving at the testbench, the control frames (id 1) are handled by the TcpIpServer
- * @return false for ids without a handler
+ * @return UNHANDLED for ids without a handler, REJECTED for values that cannot be used
  */
-bool Transport::handleFrame(const Frame &frame)
+Comm::Result Transport::handleFrame(const Frame &frame)
 {
 	switch (frame.data.id) {
 		case 12:
 			unpackBenchData(frame);
-			return true;
+			return ACCEPTED;
 		case 13:
 			unpackTrajRampData(frame);
-			return true;
+			return ACCEPTED;
 		case 14:
-			unpackTrajSeriesData(frame);
-			return true;
+			return unpackTrajSeriesData(frame) ? ACCEPTED : REJECTED;
 		default:
-			return false;
+			return UNHANDLED;
 	}
 }
 
@@ -68,8 +67,9 @@ void Transport::unpackTrajRampData(Frame frame) {
  * @brief receives the series as pywisp.utils.packArrayToFrame(14, data, 128, 8, 2) sends it: the first frame holds
  * the number of values (unsigned short) and doubles, the following ones doubles only, as many as their length says.
  * The values are all times [ms], then all values. The series is used once it is complete.
+ * @return false for the frames of a series that is too long, it is not used
  */
-void Transport::unpackTrajSeriesData(Frame frame) {
+bool Transport::unpackTrajSeriesData(Frame frame) {
 	const unsigned short maxCount = sizeof(trajData.adSeries) / sizeof(trajData.adSeries[0]);
 	unsigned int n = frame.data.len / 8;
 	if (seriesRecv >= seriesCount) {
@@ -85,8 +85,11 @@ void Transport::unpackTrajSeriesData(Frame frame) {
 		if (seriesRecv < maxCount)
 			trajData.adSeries[seriesRecv] = d;
 	}
-	if (seriesRecv >= seriesCount && seriesCount <= maxCount)
+	if (seriesCount > maxCount)
+		return false;
+	if (seriesRecv >= seriesCount)
 		trajData.uiSeriesPoints = seriesCount / 2;
+	return true;
 }
 
 void Transport::reset() {
