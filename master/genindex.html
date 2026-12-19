@@ -1,0 +1,2017 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="./">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="#"><link rel="search" title="Search" href="search.html">
+        <link rel="prefetch" href="_static/icon128.png" as="image">
+
+    <link rel="shortcut icon" href="_static/icon.ico"><!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 --><title>Index - PyWisp</title>
+<link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="index.html"><div class="brand">PyWisp</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon no-toc" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo" src="_static/icon128.png" alt="Logo"/>
+  </div>
+  
+  <span class="sidebar-brand-text">PyWisp</span>
+  
+</a><form class="sidebar-search-container" method="get" action="search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <ul>
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="guide/index.html">Guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="communication/index.html">Communication Diagrams</a></li>
+<li class="toctree-l1"><a class="reference internal" href="transport/index.html">Communication Layer</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="examples/index.html">Examples</a><input aria-label="Toggle navigation of Examples" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="examples/generic.html">Generic - Python</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples/tcp.html">TCP/IP - Communication</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="modules/index.html">PyWisp Modules Reference</a><input aria-label="Toggle navigation of PyWisp Modules Reference" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="modules/buffer.html">Buffer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="modules/connection.html">Connection</a></li>
+<li class="toctree-l2"><a class="reference internal" href="modules/experimentModules.html">Experiment Modules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="modules/experiments.html">Experiments</a></li>
+<li class="toctree-l2"><a class="reference internal" href="modules/export.html">Export</a></li>
+<li class="toctree-l2"><a class="reference internal" href="modules/gui.html">GUI</a></li>
+<li class="toctree-l2"><a class="reference internal" href="modules/measurement.html">Measurement</a></li>
+<li class="toctree-l2"><a class="reference internal" href="modules/min.html">Min Protocol</a></li>
+<li class="toctree-l2"><a class="reference internal" href="modules/registry.html">Registry</a></li>
+<li class="toctree-l2"><a class="reference internal" href="modules/session.html">Session</a></li>
+<li class="toctree-l2"><a class="reference internal" href="modules/store.html">Store</a></li>
+<li class="toctree-l2"><a class="reference internal" href="modules/utils.html">Utils</a></li>
+<li class="toctree-l2"><a class="reference internal" href="modules/visualization.html">Visualization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="modules/widgets.html">Widgets</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="gamepad/index.html">Gamepad Support</a></li>
+<li class="toctree-l1"><a class="reference internal" href="contributing.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="authors.html">Credits</a></li>
+</ul>
+
+</div>
+<div class="versions" style="padding: var(--sidebar-item-spacing-vertical) var(--sidebar-item-spacing-horizontal)">
+  <span class="sidebar-tree caption-text">Version</span>
+  <select id="docs-version" aria-label="Documentation version" hidden></select>
+</div>
+<script>
+  (function () {
+    // the folder of this version, versions.json lies next to it
+    var root = new URL("index.html", window.location.href);
+    var select = document.getElementById("docs-version");
+    fetch(new URL("../versions.json", root)).then(function (response) {
+      return response.ok ? response.json() : [];
+    }).then(function (versions) {
+      versions.forEach(function (version) {
+        var option = new Option(version.title, version.name, false, version.name === "master");
+        select.add(option);
+      });
+      select.hidden = !versions.length;
+    });
+    select.addEventListener("change", function () {
+      // the start page of the other version, a page of this one may not exist there
+      window.location.href = new URL("../" + select.value + "/", root).href;
+    });
+  })();
+</script></div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon no-toc" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          
+<section class="genindex-section">
+  <h1 id="index">Index</h1>
+  <div class="genindex-jumpbox"><a href="#A"><strong>A</strong></a> | <a href="#B"><strong>B</strong></a> | <a href="#C"><strong>C</strong></a> | <a href="#D"><strong>D</strong></a> | <a href="#E"><strong>E</strong></a> | <a href="#F"><strong>F</strong></a> | <a href="#G"><strong>G</strong></a> | <a href="#H"><strong>H</strong></a> | <a href="#I"><strong>I</strong></a> | <a href="#K"><strong>K</strong></a> | <a href="#L"><strong>L</strong></a> | <a href="#M"><strong>M</strong></a> | <a href="#N"><strong>N</strong></a> | <a href="#O"><strong>O</strong></a> | <a href="#P"><strong>P</strong></a> | <a href="#R"><strong>R</strong></a> | <a href="#S"><strong>S</strong></a> | <a href="#T"><strong>T</strong></a> | <a href="#U"><strong>U</strong></a> | <a href="#V"><strong>V</strong></a> | <a href="#W"><strong>W</strong></a></div>
+</section>
+<section id="A" class="genindex-section">
+  <h2>A</h2>
+  <table style="width: 100%" class="indextable genindextable"><tr>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/widgets.html#pywisp.widgets.dialogs.AboutDialog">AboutDialog (class in pywisp.widgets.dialogs)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.dialogs.RemoteWidgetEdit.accept">accept() (RemoteWidgetEdit method)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.activeConnection">activeConnection (ConnectionManager attribute)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.activeConnectionChanged">activeConnectionChanged (ConnectionManager attribute)</a>
+</li>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentInteractor.activeModules">activeModules() (ExperimentInteractor method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotchart.PlotChart.addCurve">addCurve() (PlotChart method)</a>
+</li>
+        <li><a href="modules/measurement.html#pywisp.measurement.addDataPointValue">addDataPointValue() (in module pywisp.measurement)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.FreeLayout.addItem">addItem() (FreeLayout method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.addPlot">addPlot() (PlotManager method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.dialogs.RemoteWidgetEdit.addShortcutField">addShortcutField() (RemoteWidgetEdit method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.dialogs.RemoteWidgetEdit.addTargetList">addTargetList() (RemoteWidgetEdit method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.dialogs.RemoteWidgetEdit.addTargetRow">addTargetRow() (RemoteWidgetEdit method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.dialogs.RemoteWidgetEdit.addTextField">addTextField() (RemoteWidgetEdit method)</a>
+</li>
+        <li><a href="modules/buffer.html#pywisp.buffer.DataPointBuffer.addValue">addValue() (DataPointBuffer method)</a>
+</li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/widgets.html#pywisp.widgets.dialogs.RemoteWidgetEdit.addValueField">addValueField() (RemoteWidgetEdit method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.FreeLayout.addWidget">addWidget() (FreeLayout method)</a>
+
+        <ul>
+          <li><a href="modules/widgets.html#pywisp.widgets.remotepanel.RemotePanel.addWidget">(RemotePanel method)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.allPlotsClosed">allPlotsClosed (PlotManager attribute)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.answered">answered (ConnectionManager attribute)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.answerTimeout">answerTimeout (ConnectionManager attribute)</a>
+</li>
+        <li><a href="modules/store.html#pywisp.store.MeasurementStore.append">append() (MeasurementStore method)</a>
+
+        <ul>
+          <li><a href="modules/store.html#pywisp.store.SqliteStore.append">(SqliteStore method)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/widgets.html#pywisp.widgets.dialogs.ConnectionSettingsDialog.apply">apply() (ConnectionSettingsDialog method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableMultiButton.applyConfig">applyConfig() (MovableMultiButton method)</a>
+
+        <ul>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovablePushButton.applyConfig">(MovablePushButton method)</a>
+</li>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableSlider.applyConfig">(MovableSlider method)</a>
+</li>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableSwitch.applyConfig">(MovableSwitch method)</a>
+</li>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableWidget.applyConfig">(MovableWidget method)</a>
+</li>
+        </ul></li>
+    </ul></td>
+  </tr></table>
+</section>
+
+<section id="B" class="genindex-section">
+  <h2>B</h2>
+  <table style="width: 100%" class="indextable genindextable"><tr>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotchart.Grid.boundingRect">boundingRect() (Grid method)</a>
+</li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/buffer.html#pywisp.buffer.BufferView">BufferView (class in pywisp.buffer)</a>
+</li>
+    </ul></td>
+  </tr></table>
+</section>
+
+<section id="C" class="genindex-section">
+  <h2>C</h2>
+  <table style="width: 100%" class="indextable genindextable"><tr>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/visualization.html#pywisp.visualization.Visualizer.canSaveFrames">canSaveFrames (Visualizer property)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.dialogs.ExportDialog.checkedDataPoints">checkedDataPoints() (ExportDialog method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.dialogs.ExportDialog.checkedParameters">checkedParameters() (ExportDialog method)</a>
+</li>
+        <li><a href="modules/experiments.html#pywisp.experiments.checkFrame">checkFrame() (in module pywisp.experiments)</a>
+</li>
+        <li><a href="modules/buffer.html#pywisp.buffer.DataPointBuffer.clearBuffer">clearBuffer() (DataPointBuffer method)</a>
+</li>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentInteractor.clearRigSettings">clearRigSettings() (ExperimentInteractor method)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connection.Connection.close">close() (Connection method)</a>
+
+        <ul>
+          <li><a href="modules/store.html#pywisp.store.MeasurementStore.close">(MeasurementStore method)</a>
+</li>
+          <li><a href="modules/store.html#pywisp.store.SqliteStore.close">(SqliteStore method)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.closeAllPlots">closeAllPlots() (PlotManager method)</a>
+</li>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.closeEvent">closeEvent() (MainGui method)</a>
+</li>
+        <li><a href="modules/session.html#pywisp.session.Session.closeStore">closeStore() (Session method)</a>
+</li>
+        <li><a href="modules/buffer.html#pywisp.buffer.DataPointBuffer.column">column() (DataPointBuffer method)</a>
+</li>
+        <li><a href="modules/buffer.html#pywisp.buffer.DataPointBuffer.columns">columns (DataPointBuffer property)</a>
+</li>
+        <li><a href="modules/session.html#pywisp.session.Session.commError">commError (Session attribute)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableSlider.completeConfig">completeConfig() (MovableSlider class method)</a>
+
+        <ul>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableWidget.completeConfig">(MovableWidget class method)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remotepanel.RemotePanel.configWidget">configWidget() (RemotePanel method)</a>
+</li>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentInteractor.confirmSettings">confirmSettings() (ExperimentInteractor method)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.connect">connect() (ConnectionManager method)</a>
+
+        <ul>
+          <li><a href="modules/session.html#pywisp.session.Session.connect">(Session method)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableMultiButton.connectActivation">connectActivation() (MovableMultiButton method)</a>
+
+        <ul>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovablePushButton.connectActivation">(MovablePushButton method)</a>
+</li>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableSlider.connectActivation">(MovableSlider method)</a>
+</li>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableSwitch.connectActivation">(MovableSwitch method)</a>
+</li>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableWidget.connectActivation">(MovableWidget method)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/connection.html#pywisp.connection.Connection.connectFrames">connectFrames (Connection attribute)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connection.Connection">Connection (class in pywisp.connection)</a>
+</li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.connection">connection (ConnectionManager attribute)</a>
+
+        <ul>
+          <li><a href="modules/experimentModules.html#pywisp.experimentModules.ExperimentModule.connection">(ExperimentModule attribute)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.connectionLost">connectionLost (ConnectionManager attribute)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager">ConnectionManager (class in pywisp.connectionManager)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.connections">connections (ConnectionManager attribute)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.dialogs.ConnectionSettingsDialog">ConnectionSettingsDialog (class in pywisp.widgets.dialogs)</a>
+</li>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.connectRig">connectRig() (MainGui method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.dialogs.ConnectionSettingsDialog.connList">connList (ConnectionSettingsDialog attribute)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.common.ContextLineEditAction">ContextLineEditAction (class in pywisp.widgets.common)</a>
+</li>
+        <li><a href="modules/min.html#pywisp.min.Control">Control (class in pywisp.min)</a>
+</li>
+        <li><a href="modules/min.html#pywisp.min.SystemFrameId.CONTROL">CONTROL (SystemFrameId attribute)</a>
+</li>
+        <li><a href="modules/min.html#pywisp.min.CONTROL_FRAME_ID">CONTROL_FRAME_ID (in module pywisp.min)</a>
+</li>
+        <li><a href="modules/min.html#pywisp.min.controlFrame">controlFrame() (in module pywisp.min)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.coords">coords (PlotManager attribute)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remotepanel.RemotePanel.copySource">copySource() (RemotePanel method)</a>
+</li>
+        <li><a href="modules/utils.html#pywisp.utils.coroutine">coroutine() (in module pywisp.utils)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.FreeLayout.count">count() (FreeLayout method)</a>
+</li>
+        <li><a href="modules/store.html#pywisp.store.MeasurementStore.create">create() (MeasurementStore method)</a>
+
+        <ul>
+          <li><a href="modules/store.html#pywisp.store.SqliteStore.create">(SqliteStore method)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/utils.html#pywisp.utils.createDir">createDir() (in module pywisp.utils)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.experimentview.PropertyDelegate.createEditor">createEditor() (PropertyDelegate method)</a>
+</li>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.createPopupMenu">createPopupMenu() (MainGui method)</a>
+</li>
+        <li><a href="modules/session.html#pywisp.session.Session.currentBuffers">currentBuffers (Session attribute)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.currentBuffers">currentBuffers() (PlotManager method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotchart.PlotChart.curveAxis">curveAxis() (PlotChart method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotchart.PlotChart.curveColor">curveColor() (PlotChart method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotchart.PlotChart.curveDownsampling">curveDownsampling() (PlotChart method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotchart.PlotChart.curveLabel">curveLabel() (PlotChart method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotchart.PlotChart.curveScale">curveScale() (PlotChart method)</a>
+</li>
+    </ul></td>
+  </tr></table>
+</section>
+
+<section id="D" class="genindex-section">
+  <h2>D</h2>
+  <table style="width: 100%" class="indextable genindextable"><tr>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/widgets.html#pywisp.widgets.experimentview.PropertyItem.data">data() (PropertyItem method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.dialogs.DataIntDialog">DataIntDialog (class in pywisp.widgets.dialogs)</a>
+</li>
+        <li><a href="modules/buffer.html#pywisp.buffer.DataPointBuffer">DataPointBuffer (class in pywisp.buffer)</a>
+</li>
+        <li><a href="modules/experimentModules.html#pywisp.experimentModules.ExperimentModule.dataPointElements">dataPointElements (ExperimentModule attribute)</a>
+</li>
+        <li><a href="modules/experimentModules.html#pywisp.experimentModules.ExperimentModule.dataPoints">dataPoints (ExperimentModule property)</a>
+</li>
+        <li><a href="modules/session.html#pywisp.session.Session.dataReceived">dataReceived (Session attribute)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.dialogs.DataTcpIpDialog">DataTcpIpDialog (class in pywisp.widgets.dialogs)</a>
+</li>
+        <li><a href="modules/store.html#pywisp.store.MeasurementStore.delete">delete() (MeasurementStore method)</a>
+
+        <ul>
+          <li><a href="modules/store.html#pywisp.store.SqliteStore.delete">(SqliteStore method)</a>
+</li>
+        </ul></li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.deleteLastMeas">deleteLastMeas() (MainGui method)</a>
+</li>
+        <li><a href="modules/session.html#pywisp.session.Session.deleteMeasurement">deleteMeasurement() (Session method)</a>
+</li>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.detectGamepads">detectGamepads() (MainGui method)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.disconnect">disconnect() (ConnectionManager method)</a>
+
+        <ul>
+          <li><a href="modules/session.html#pywisp.session.Session.disconnect">(Session method)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.disconnectRig">disconnectRig() (MainGui method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.DoubleSlider">DoubleSlider (class in pywisp.widgets.remote)</a>
+</li>
+        <li><a href="modules/visualization.html#pywisp.visualization.MplVisualizer.draw">draw() (MplVisualizer method)</a>
+</li>
+        <li><a href="modules/measurement.html#pywisp.measurement.Measurement.duration">duration (Measurement property)</a>
+</li>
+    </ul></td>
+  </tr></table>
+</section>
+
+<section id="E" class="genindex-section">
+  <h2>E</h2>
+  <table style="width: 100%" class="indextable genindextable"><tr>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentInteractor.editExperiment">editExperiment() (ExperimentInteractor method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableMultiButton.editor">editor() (MovableMultiButton class method)</a>
+
+        <ul>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovablePushButton.editor">(MovablePushButton class method)</a>
+</li>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableSlider.editor">(MovableSlider class method)</a>
+</li>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableSwitch.editor">(MovableSwitch class method)</a>
+</li>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableWidget.editor">(MovableWidget class method)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.editTitle">editTitle() (PlotManager method)</a>
+</li>
+        <li><a href="modules/buffer.html#pywisp.buffer.ElementBuffer">ElementBuffer (class in pywisp.buffer)</a>
+</li>
+        <li><a href="modules/measurement.html#pywisp.measurement.elementName">elementName() (in module pywisp.measurement)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.common.PlainTextLogger.emit">emit() (PlainTextLogger method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.eventFilter">eventFilter() (PlotManager method)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.expectStart">expectStart() (ConnectionManager method)</a>
+</li>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentInteractor.experimentChanged">experimentChanged (ExperimentInteractor attribute)</a>
+</li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.experimentDoubleClicked">experimentDoubleClicked() (MainGui method)</a>
+</li>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentException">ExperimentException</a>
+</li>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentInteractor">ExperimentInteractor (class in pywisp.experiments)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.experimentview.ExperimentModel">ExperimentModel (class in pywisp.widgets.experimentview)</a>
+</li>
+        <li><a href="modules/experimentModules.html#pywisp.experimentModules.ExperimentModule">ExperimentModule (class in pywisp.experimentModules)</a>
+</li>
+        <li><a href="modules/experimentModules.html#pywisp.experimentModules.ExperimentModuleException">ExperimentModuleException (class in pywisp.experimentModules)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.experimentview.ExperimentView">ExperimentView (class in pywisp.widgets.experimentview)</a>
+</li>
+        <li><a href="modules/export.html#pywisp.export.Exporter.ExportThread.exportCsv">exportCsv() (Exporter.ExportThread method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.exportDataPoints">exportDataPoints() (PlotManager method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.dialogs.ExportDialog">ExportDialog (class in pywisp.widgets.dialogs)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.exportDone">exportDone (PlotManager attribute)</a>
+</li>
+        <li><a href="modules/export.html#pywisp.export.Exporter">Exporter (class in pywisp.export)</a>
+</li>
+        <li><a href="modules/export.html#pywisp.export.Exporter.ExportThread">Exporter.ExportThread (class in pywisp.export)</a>
+</li>
+        <li><a href="modules/buffer.html#pywisp.buffer.DataPointBuffer.extend">extend() (DataPointBuffer method)</a>
+</li>
+    </ul></td>
+  </tr></table>
+</section>
+
+<section id="F" class="genindex-section">
+  <h2>F</h2>
+  <table style="width: 100%" class="indextable genindextable"><tr>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/connection.html#pywisp.connection.Connection.filterFrames">filterFrames() (Connection method)</a>
+</li>
+        <li><a href="modules/measurement.html#pywisp.measurement.Measurement.finish">finish() (Measurement method)</a>
+
+        <ul>
+          <li><a href="modules/store.html#pywisp.store.MeasurementStore.finish">(MeasurementStore method)</a>
+</li>
+          <li><a href="modules/store.html#pywisp.store.SqliteStore.finish">(SqliteStore method)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/connection.html#pywisp.connection.FixedFrameTcpConnection">FixedFrameTcpConnection (class in pywisp.connection)</a>
+</li>
+        <li><a href="modules/min.html#pywisp.min.RigStatus.flags">flags (RigStatus attribute)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.experimentview.ExperimentModel.flags">flags() (ExperimentModel method)</a>
+</li>
+        <li><a href="modules/min.html#pywisp.min.frameCrc">frameCrc() (in module pywisp.min)</a>
+</li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.framesReceived">framesReceived (ConnectionManager attribute)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.FreeLayout">FreeLayout (class in pywisp.widgets.remote)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableMultiButton.fromConfig">fromConfig() (MovableMultiButton class method)</a>
+
+        <ul>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovablePushButton.fromConfig">(MovablePushButton class method)</a>
+</li>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableSlider.fromConfig">(MovableSlider class method)</a>
+</li>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableSwitch.fromConfig">(MovableSwitch class method)</a>
+</li>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableWidget.fromConfig">(MovableWidget class method)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/min.html#pywisp.min.RigStatus.fromPayload">fromPayload() (RigStatus class method)</a>
+</li>
+    </ul></td>
+  </tr></table>
+</section>
+
+<section id="G" class="genindex-section">
+  <h2>G</h2>
+  <table style="width: 100%" class="indextable genindextable"><tr>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentInteractor.getDataPointElements">getDataPointElements() (ExperimentInteractor method)</a>
+</li>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentInteractor.getDataPoints">getDataPoints() (ExperimentInteractor method)</a>
+
+        <ul>
+          <li><a href="modules/widgets.html#pywisp.widgets.dialogs.ExportDialog.getDataPoints">(ExportDialog static method)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentInteractor.getExperiment">getExperiment() (ExperimentInteractor method)</a>
+</li>
+        <li><a href="modules/registry.html#pywisp.registry.getMeasurementStoreClass">getMeasurementStoreClass() (in module pywisp.registry)</a>
+</li>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentInteractor.getParameter">getParameter() (ExperimentInteractor method)</a>
+</li>
+        <li><a href="modules/experimentModules.html#pywisp.experimentModules.ExperimentModule.getParams">getParams() (ExperimentModule method)</a>
+</li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/registry.html#pywisp.registry.getRegisteredConnections">getRegisteredConnections() (in module pywisp.registry)</a>
+</li>
+        <li><a href="modules/registry.html#pywisp.registry.getRegisteredExperimentModules">getRegisteredExperimentModules() (in module pywisp.registry)</a>
+</li>
+        <li><a href="modules/registry.html#pywisp.registry.getRegisteredVisualizers">getRegisteredVisualizers() (in module pywisp.registry)</a>
+</li>
+        <li><a href="modules/utils.html#pywisp.utils.getResource">getResource() (in module pywisp.utils)</a>
+</li>
+        <li><a href="modules/experimentModules.html#pywisp.experimentModules.ExperimentModule.getStartParams">getStartParams() (ExperimentModule method)</a>
+</li>
+        <li><a href="modules/experimentModules.html#pywisp.experimentModules.ExperimentModule.getStopParams">getStopParams() (ExperimentModule method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotchart.Grid">Grid (class in pywisp.widgets.plotchart)</a>
+</li>
+    </ul></td>
+  </tr></table>
+</section>
+
+<section id="H" class="genindex-section">
+  <h2>H</h2>
+  <table style="width: 100%" class="indextable genindextable"><tr>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentInteractor.handleFrame">handleFrame() (ExperimentInteractor method)</a>
+
+        <ul>
+          <li><a href="modules/experimentModules.html#pywisp.experimentModules.ExperimentModule.handleFrame">(ExperimentModule method)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/session.html#pywisp.session.Session.handleFrames">handleFrames() (Session method)</a>
+</li>
+        <li><a href="modules/measurement.html#pywisp.measurement.Measurement.hash">hash (Measurement property)</a>
+</li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableMultiButton.hasTargets">hasTargets (MovableMultiButton attribute)</a>
+
+        <ul>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableWidget.hasTargets">(MovableWidget attribute)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/min.html#pywisp.min.Control.HEARTBEAT">HEARTBEAT (Control attribute)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connection.Connection.heartbeatInterval">heartbeatInterval (Connection attribute)</a>
+</li>
+        <li><a href="modules/session.html#pywisp.session.Session.heartbeatTime">heartbeatTime (Session attribute)</a>
+</li>
+    </ul></td>
+  </tr></table>
+</section>
+
+<section id="I" class="genindex-section">
+  <h2>I</h2>
+  <table style="width: 100%" class="indextable genindextable"><tr>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/session.html#pywisp.session.Session.IDLE">IDLE (Session attribute)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.dialogs.AboutDialog.infoText">infoText() (AboutDialog static method)</a>
+</li>
+        <li><a href="modules/session.html#pywisp.session.Session.isActive">isActive (Session property)</a>
+</li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.isConnected">isConnected (MainGui property)</a>
+
+        <ul>
+          <li><a href="modules/session.html#pywisp.session.Session.isConnected">(Session property)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.isResponding">isResponding() (ConnectionManager method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.FreeLayout.itemAt">itemAt() (FreeLayout method)</a>
+</li>
+    </ul></td>
+  </tr></table>
+</section>
+
+<section id="K" class="genindex-section">
+  <h2>K</h2>
+  <table style="width: 100%" class="indextable genindextable"><tr>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/widgets.html#pywisp.widgets.dialogs.ShortcutCreator.keyPressEvent">keyPressEvent() (ShortcutCreator method)</a>
+</li>
+    </ul></td>
+  </tr></table>
+</section>
+
+<section id="L" class="genindex-section">
+  <h2>L</h2>
+  <table style="width: 100%" class="indextable genindextable"><tr>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/measurement.html#pywisp.measurement.Measurement.label">label() (Measurement method)</a>
+</li>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentInteractor.lastSent">lastSent (ExperimentInteractor attribute)</a>
+</li>
+        <li><a href="modules/measurement.html#pywisp.measurement.Measurement.lastTime">lastTime (Measurement attribute)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotchart.PlotChart.leaveEvent">leaveEvent() (PlotChart method)</a>
+</li>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.LED_COLORS">LED_COLORS (MainGui attribute)</a>
+</li>
+        <li><a href="modules/store.html#pywisp.store.MeasurementStore.list">list() (MeasurementStore method)</a>
+
+        <ul>
+          <li><a href="modules/store.html#pywisp.store.SqliteStore.list">(SqliteStore method)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/store.html#pywisp.store.MeasurementStore.load">load() (MeasurementStore method)</a>
+
+        <ul>
+          <li><a href="modules/store.html#pywisp.store.SqliteStore.load">(SqliteStore method)</a>
+</li>
+        </ul></li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/measurement.html#pywisp.measurement.Measurement.loaded">loaded (Measurement attribute)</a>
+</li>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.loadExpFromFile">loadExpFromFile() (MainGui method)</a>
+</li>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.loadLastMeas">loadLastMeas() (MainGui method)</a>
+</li>
+        <li><a href="modules/session.html#pywisp.session.Session.loadMeasurement">loadMeasurement() (Session method)</a>
+</li>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.loadStandardDockState">loadStandardDockState() (MainGui method)</a>
+</li>
+        <li><a href="modules/min.html#pywisp.min.SystemFrameId.LOG">LOG (SystemFrameId attribute)</a>
+</li>
+        <li><a href="modules/min.html#pywisp.min.LOG_FRAME_ID">LOG_FRAME_ID (in module pywisp.min)</a>
+</li>
+        <li><a href="modules/min.html#pywisp.min.LOG_MORE">LOG_MORE (in module pywisp.min)</a>
+</li>
+        <li><a href="modules/measurement.html#pywisp.measurement.Measurement.logParameters">logParameters() (Measurement method)</a>
+</li>
+    </ul></td>
+  </tr></table>
+</section>
+
+<section id="M" class="genindex-section">
+  <h2>M</h2>
+  <table style="width: 100%" class="indextable genindextable"><tr>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui">MainGui (class in pywisp.gui)</a>
+</li>
+        <li><a href="modules/min.html#pywisp.min.MAX_MIN_ID">MAX_MIN_ID (in module pywisp.min)</a>
+</li>
+        <li><a href="modules/min.html#pywisp.min.MAX_MIN_PAYLOAD">MAX_MIN_PAYLOAD (in module pywisp.min)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.DoubleSlider.maximum">maximum() (DoubleSlider method)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.maxLogSize">maxLogSize (ConnectionManager attribute)</a>
+</li>
+        <li><a href="modules/measurement.html#pywisp.measurement.Measurement">Measurement (class in pywisp.measurement)</a>
+</li>
+        <li><a href="modules/session.html#pywisp.session.Session.measurementDropped">measurementDropped (Session attribute)</a>
+</li>
+        <li><a href="modules/session.html#pywisp.session.Session.measurementFinished">measurementFinished (Session attribute)</a>
+</li>
+        <li><a href="modules/session.html#pywisp.session.Session.measurements">measurements (Session attribute)</a>
+</li>
+        <li><a href="modules/session.html#pywisp.session.Session.measurementStarted">measurementStarted (Session attribute)</a>
+</li>
+        <li><a href="modules/store.html#pywisp.store.MeasurementStore">MeasurementStore (class in pywisp.store)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.DoubleSlider.minimum">minimum() (DoubleSlider method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.experimentview.ExperimentView.minimumSizeHint">minimumSizeHint() (ExperimentView method)</a>
+</li>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentInteractor.missedbeat">missedbeat (ExperimentInteractor attribute)</a>
+</li>
+        <li>
+    module
+
+        <ul>
+          <li><a href="modules/buffer.html#module-pywisp.buffer">pywisp.buffer</a>
+</li>
+          <li><a href="modules/connection.html#module-pywisp.connection">pywisp.connection</a>
+</li>
+          <li><a href="modules/connection.html#module-pywisp.connectionManager">pywisp.connectionManager</a>
+</li>
+          <li><a href="modules/experiments.html#module-pywisp.experiments">pywisp.experiments</a>
+</li>
+          <li><a href="modules/export.html#module-pywisp.export">pywisp.export</a>
+</li>
+          <li><a href="modules/gui.html#module-pywisp.gui">pywisp.gui</a>
+</li>
+          <li><a href="modules/measurement.html#module-pywisp.measurement">pywisp.measurement</a>
+</li>
+          <li><a href="modules/min.html#module-pywisp.min">pywisp.min</a>
+</li>
+          <li><a href="modules/registry.html#module-pywisp.registry">pywisp.registry</a>
+</li>
+          <li><a href="modules/session.html#module-pywisp.session">pywisp.session</a>
+</li>
+          <li><a href="modules/store.html#module-pywisp.store">pywisp.store</a>
+</li>
+          <li><a href="modules/utils.html#module-pywisp.utils">pywisp.utils</a>
+</li>
+          <li><a href="modules/visualization.html#module-pywisp.visualization">pywisp.visualization</a>
+</li>
+          <li><a href="modules/widgets.html#module-pywisp.widgets.common">pywisp.widgets.common</a>
+</li>
+          <li><a href="modules/widgets.html#module-pywisp.widgets.dialogs">pywisp.widgets.dialogs</a>
+</li>
+          <li><a href="modules/widgets.html#module-pywisp.widgets.experimentview">pywisp.widgets.experimentview</a>
+</li>
+          <li><a href="modules/widgets.html#module-pywisp.widgets.plotchart">pywisp.widgets.plotchart</a>
+</li>
+          <li><a href="modules/widgets.html#module-pywisp.widgets.plotmanager">pywisp.widgets.plotmanager</a>
+</li>
+          <li><a href="modules/widgets.html#module-pywisp.widgets.remote">pywisp.widgets.remote</a>
+</li>
+          <li><a href="modules/widgets.html#module-pywisp.widgets.remotepanel">pywisp.widgets.remotepanel</a>
+</li>
+        </ul></li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableMultiButton">MovableMultiButton (class in pywisp.widgets.remote)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.MovablePushButton">MovablePushButton (class in pywisp.widgets.remote)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableSlider">MovableSlider (class in pywisp.widgets.remote)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableSwitch">MovableSwitch (class in pywisp.widgets.remote)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableWidget">MovableWidget (class in pywisp.widgets.remote)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotchart.PlotChart.movingWindowChanged">movingWindowChanged (PlotChart attribute)</a>
+</li>
+        <li><a href="modules/visualization.html#pywisp.visualization.MplVisualizer">MplVisualizer (class in pywisp.visualization)</a>
+</li>
+    </ul></td>
+  </tr></table>
+</section>
+
+<section id="N" class="genindex-section">
+  <h2>N</h2>
+  <table style="width: 100%" class="indextable genindextable"><tr>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentInteractor.name">name (ExperimentInteractor attribute)</a>
+</li>
+    </ul></td>
+  </tr></table>
+</section>
+
+<section id="O" class="genindex-section">
+  <h2>O</h2>
+  <table style="width: 100%" class="indextable genindextable"><tr>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/connection.html#pywisp.connection.Connection.open">open() (Connection method)</a>
+
+        <ul>
+          <li><a href="modules/store.html#pywisp.store.MeasurementStore.open">(MeasurementStore method)</a>
+</li>
+          <li><a href="modules/store.html#pywisp.store.SqliteStore.open">(SqliteStore method)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/connection.html#pywisp.connection.Connection.openAsync">openAsync() (Connection method)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connection.Connection.opened">opened (Connection attribute)</a>
+</li>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.openExperiments">openExperiments() (MainGui method)</a>
+</li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.openExperimentsDialog">openExperimentsDialog() (MainGui method)</a>
+</li>
+        <li><a href="modules/session.html#pywisp.session.Session.openStore">openStore() (Session method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableMultiButton.optionalKeys">optionalKeys (MovableMultiButton attribute)</a>
+
+        <ul>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovablePushButton.optionalKeys">(MovablePushButton attribute)</a>
+</li>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableSlider.optionalKeys">(MovableSlider attribute)</a>
+</li>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableSwitch.optionalKeys">(MovableSwitch attribute)</a>
+</li>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableWidget.optionalKeys">(MovableWidget attribute)</a>
+</li>
+        </ul></li>
+    </ul></td>
+  </tr></table>
+</section>
+
+<section id="P" class="genindex-section">
+  <h2>P</h2>
+  <table style="width: 100%" class="indextable genindextable"><tr>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/utils.html#pywisp.utils.packArrayToFrame">packArrayToFrame() (in module pywisp.utils)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotchart.Grid.paint">paint() (Grid method)</a>
+
+        <ul>
+          <li><a href="modules/widgets.html#pywisp.widgets.common.TreeWidgetStyledItemDelegate.paint">(TreeWidgetStyledItemDelegate method)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/measurement.html#pywisp.measurement.Measurement.parameterBuffers">parameterBuffers() (Measurement method)</a>
+</li>
+        <li><a href="modules/measurement.html#pywisp.measurement.Measurement.parameters">parameters (Measurement attribute)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remotepanel.RemotePanel.parametersChanged">parametersChanged (RemotePanel attribute)</a>
+</li>
+        <li><a href="modules/utils.html#pywisp.utils.pipe">pipe() (in module pywisp.utils)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.placeAddTabs">placeAddTabs() (PlotManager method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableWidget.placeAt">placeAt() (MovableWidget method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.common.PlainTextLogger">PlainTextLogger (class in pywisp.widgets.common)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotchart.PlotChart">PlotChart (class in pywisp.widgets.plotchart)</a>
+</li>
+        <li><a href="modules/export.html#pywisp.export.plotDataPoints">plotDataPoints() (in module pywisp.export)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotmanager.PlotManager">PlotManager (class in pywisp.widgets.plotmanager)</a>
+</li>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentInteractor.prepareExperiment">prepareExperiment() (ExperimentInteractor method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.experimentview.PropertyDelegate">PropertyDelegate (class in pywisp.widgets.experimentview)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.experimentview.PropertyItem">PropertyItem (class in pywisp.widgets.experimentview)</a>
+</li>
+        <li><a href="modules/experimentModules.html#pywisp.experimentModules.ExperimentModule.publicSettings">publicSettings (ExperimentModule property)</a>
+</li>
+        <li>
+    pywisp.buffer
+
+        <ul>
+          <li><a href="modules/buffer.html#module-pywisp.buffer">module</a>
+</li>
+        </ul></li>
+        <li>
+    pywisp.connection
+
+        <ul>
+          <li><a href="modules/connection.html#module-pywisp.connection">module</a>
+</li>
+        </ul></li>
+        <li>
+    pywisp.connectionManager
+
+        <ul>
+          <li><a href="modules/connection.html#module-pywisp.connectionManager">module</a>
+</li>
+        </ul></li>
+        <li>
+    pywisp.experiments
+
+        <ul>
+          <li><a href="modules/experiments.html#module-pywisp.experiments">module</a>
+</li>
+        </ul></li>
+        <li>
+    pywisp.export
+
+        <ul>
+          <li><a href="modules/export.html#module-pywisp.export">module</a>
+</li>
+        </ul></li>
+        <li>
+    pywisp.gui
+
+        <ul>
+          <li><a href="modules/gui.html#module-pywisp.gui">module</a>
+</li>
+        </ul></li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li>
+    pywisp.measurement
+
+        <ul>
+          <li><a href="modules/measurement.html#module-pywisp.measurement">module</a>
+</li>
+        </ul></li>
+        <li>
+    pywisp.min
+
+        <ul>
+          <li><a href="modules/min.html#module-pywisp.min">module</a>
+</li>
+        </ul></li>
+        <li>
+    pywisp.registry
+
+        <ul>
+          <li><a href="modules/registry.html#module-pywisp.registry">module</a>
+</li>
+        </ul></li>
+        <li>
+    pywisp.session
+
+        <ul>
+          <li><a href="modules/session.html#module-pywisp.session">module</a>
+</li>
+        </ul></li>
+        <li>
+    pywisp.store
+
+        <ul>
+          <li><a href="modules/store.html#module-pywisp.store">module</a>
+</li>
+        </ul></li>
+        <li>
+    pywisp.utils
+
+        <ul>
+          <li><a href="modules/utils.html#module-pywisp.utils">module</a>
+</li>
+        </ul></li>
+        <li>
+    pywisp.visualization
+
+        <ul>
+          <li><a href="modules/visualization.html#module-pywisp.visualization">module</a>
+</li>
+        </ul></li>
+        <li>
+    pywisp.widgets.common
+
+        <ul>
+          <li><a href="modules/widgets.html#module-pywisp.widgets.common">module</a>
+</li>
+        </ul></li>
+        <li>
+    pywisp.widgets.dialogs
+
+        <ul>
+          <li><a href="modules/widgets.html#module-pywisp.widgets.dialogs">module</a>
+</li>
+        </ul></li>
+        <li>
+    pywisp.widgets.experimentview
+
+        <ul>
+          <li><a href="modules/widgets.html#module-pywisp.widgets.experimentview">module</a>
+</li>
+        </ul></li>
+        <li>
+    pywisp.widgets.plotchart
+
+        <ul>
+          <li><a href="modules/widgets.html#module-pywisp.widgets.plotchart">module</a>
+</li>
+        </ul></li>
+        <li>
+    pywisp.widgets.plotmanager
+
+        <ul>
+          <li><a href="modules/widgets.html#module-pywisp.widgets.plotmanager">module</a>
+</li>
+        </ul></li>
+        <li>
+    pywisp.widgets.remote
+
+        <ul>
+          <li><a href="modules/widgets.html#module-pywisp.widgets.remote">module</a>
+</li>
+        </ul></li>
+        <li>
+    pywisp.widgets.remotepanel
+
+        <ul>
+          <li><a href="modules/widgets.html#module-pywisp.widgets.remotepanel">module</a>
+</li>
+        </ul></li>
+    </ul></td>
+  </tr></table>
+</section>
+
+<section id="R" class="genindex-section">
+  <h2>R</h2>
+  <table style="width: 100%" class="indextable genindextable"><tr>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/connection.html#pywisp.connection.Connection.received">received (Connection attribute)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connection.Connection.receivedFrames">receivedFrames (Connection attribute)</a>
+</li>
+        <li><a href="modules/registry.html#pywisp.registry.registerConnection">registerConnection() (in module pywisp.registry)</a>
+</li>
+        <li><a href="modules/registry.html#pywisp.registry.registerExperimentModule">registerExperimentModule() (in module pywisp.registry)</a>
+</li>
+        <li><a href="modules/registry.html#pywisp.registry.registerMeasurementStore">registerMeasurementStore() (in module pywisp.registry)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.registerRemoteWidget">registerRemoteWidget() (in module pywisp.widgets.remote)</a>
+</li>
+        <li><a href="modules/registry.html#pywisp.registry.registerVisualizer">registerVisualizer() (in module pywisp.registry)</a>
+</li>
+        <li><a href="modules/registry.html#pywisp.registry.Registry">Registry (class in pywisp.registry)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.REMOTE_WIDGETS">REMOTE_WIDGETS (in module pywisp.widgets.remote)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remotepanel.RemotePanel">RemotePanel (class in pywisp.widgets.remotepanel)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.dialogs.RemoteWidgetEdit">RemoteWidgetEdit (class in pywisp.widgets.dialogs)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.FreeLayout.removeWidget">removeWidget() (FreeLayout method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.renamePlot">renamePlot() (PlotManager method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableMultiButton.requiredKeys">requiredKeys (MovableMultiButton attribute)</a>
+
+        <ul>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovablePushButton.requiredKeys">(MovablePushButton attribute)</a>
+</li>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableSlider.requiredKeys">(MovableSlider attribute)</a>
+</li>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableSwitch.requiredKeys">(MovableSwitch attribute)</a>
+</li>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableWidget.requiredKeys">(MovableWidget attribute)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/min.html#pywisp.min.SystemFrameId.RESERVED_4">RESERVED_4 (SystemFrameId attribute)</a>
+</li>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.resetCamera">resetCamera() (MainGui method)</a>
+
+        <ul>
+          <li><a href="modules/visualization.html#pywisp.visualization.VtkVisualizer.resetCamera">(VtkVisualizer method)</a>
+</li>
+        </ul></li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.resetDockState">resetDockState() (MainGui method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.MovablePushButton.resets">resets() (MovablePushButton method)</a>
+
+        <ul>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableWidget.resets">(MovableWidget method)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/widgets.html#pywisp.widgets.experimentview.ExperimentView.RIG_COLORS">RIG_COLORS (ExperimentView attribute)</a>
+</li>
+        <li><a href="modules/min.html#pywisp.min.RIG_LOG_LEVELS">RIG_LOG_LEVELS (in module pywisp.min)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connection.Connection.rigFrame">rigFrame() (Connection method)</a>
+
+        <ul>
+          <li><a href="modules/connection.html#pywisp.connection.FixedFrameTcpConnection.rigFrame">(FixedFrameTcpConnection method)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.rigRestarted">rigRestarted (ConnectionManager attribute)</a>
+</li>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentInteractor.rigSettings">rigSettings (ExperimentInteractor attribute)</a>
+</li>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentInteractor.rigSettingsChanged">rigSettingsChanged (ExperimentInteractor attribute)</a>
+</li>
+        <li><a href="modules/min.html#pywisp.min.RigStatus">RigStatus (class in pywisp.min)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.rigStatus">rigStatus (ConnectionManager attribute)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.rigStatusChanged">rigStatusChanged (ConnectionManager attribute)</a>
+</li>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentInteractor.rigStopped">rigStopped (ExperimentInteractor attribute)</a>
+</li>
+        <li><a href="modules/experiments.html#pywisp.experiments.rigStopReason">rigStopReason() (in module pywisp.experiments)</a>
+</li>
+        <li><a href="modules/export.html#pywisp.export.Exporter.ExportThread.run">run() (Exporter.ExportThread method)</a>
+</li>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentInteractor.runExperiment">runExperiment() (ExperimentInteractor method)</a>
+</li>
+        <li><a href="modules/min.html#pywisp.min.RigStatus.running">running (RigStatus attribute)</a>
+</li>
+        <li><a href="modules/session.html#pywisp.session.Session.RUNNING">RUNNING (Session attribute)</a>
+</li>
+        <li><a href="modules/session.html#pywisp.session.Session.runningMeasurement">runningMeasurement (Session attribute)</a>
+</li>
+    </ul></td>
+  </tr></table>
+</section>
+
+<section id="S" class="genindex-section">
+  <h2>S</h2>
+  <table style="width: 100%" class="indextable genindextable"><tr>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/visualization.html#pywisp.visualization.Visualizer.saveAnimation">saveAnimation (Visualizer property)</a>
+</li>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.saveDockState">saveDockState() (MainGui method)</a>
+</li>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.saveExperiments">saveExperiments() (MainGui method)</a>
+</li>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.saveExperimentsAs">saveExperimentsAs() (MainGui method)</a>
+</li>
+        <li><a href="modules/visualization.html#pywisp.visualization.MplVisualizer.saveFrame">saveFrame() (MplVisualizer method)</a>
+
+        <ul>
+          <li><a href="modules/visualization.html#pywisp.visualization.Visualizer.saveFrame">(Visualizer method)</a>
+</li>
+          <li><a href="modules/visualization.html#pywisp.visualization.VtkVisualizer.saveFrame">(VtkVisualizer method)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/visualization.html#pywisp.visualization.Visualizer.saveIfChecked">saveIfChecked() (Visualizer method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotchart.PlotChart.saveImage">saveImage() (PlotChart method)</a>
+</li>
+        <li><a href="modules/export.html#pywisp.export.scaledLabel">scaledLabel() (in module pywisp.export)</a>
+</li>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.sendChangedParameter">sendChangedParameter() (MainGui method)</a>
+</li>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentInteractor.sendChangedParameterExperiment">sendChangedParameterExperiment() (ExperimentInteractor method)</a>
+</li>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.sendParameter">sendParameter() (MainGui method)</a>
+</li>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentInteractor.sendParameterExperiment">sendParameterExperiment() (ExperimentInteractor method)</a>
+</li>
+        <li><a href="modules/session.html#pywisp.session.Session.sendParameters">sendParameters() (Session method)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connection.SerialConnection">SerialConnection (class in pywisp.connection)</a>
+</li>
+        <li><a href="modules/session.html#pywisp.session.Session">Session (class in pywisp.session)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.setActiveConnection">setActiveConnection() (ConnectionManager method)</a>
+</li>
+        <li><a href="modules/visualization.html#pywisp.visualization.MplVisualizer.setAnimated">setAnimated() (MplVisualizer method)</a>
+</li>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentInteractor.setConnection">setConnection() (ExperimentInteractor method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.setCurrentPlot">setCurrentPlot() (PlotManager method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotchart.PlotChart.setCurveDownsampling">setCurveDownsampling() (PlotChart method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotchart.PlotChart.setCurveScale">setCurveScale() (PlotChart method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotchart.PlotChart.setCurveStepMode">setCurveStepMode() (PlotChart method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.experimentview.ExperimentModel.setData">setData() (ExperimentModel method)</a>
+
+        <ul>
+          <li><a href="modules/widgets.html#pywisp.widgets.experimentview.PropertyItem.setData">(PropertyItem method)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.setDefaultComPort">setDefaultComPort() (ConnectionManager method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.experimentview.PropertyDelegate.setEditorData">setEditorData() (PropertyDelegate method)</a>
+</li>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentInteractor.setExperiment">setExperiment() (ExperimentInteractor method)</a>
+
+        <ul>
+          <li><a href="modules/session.html#pywisp.session.Session.setExperiment">(Session method)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remotepanel.RemotePanel.setExperimentConfig">setExperimentConfig() (RemotePanel method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remotepanel.RemotePanel.setGamepad">setGamepad() (RemotePanel method)</a>
+</li>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.setHeartbeatTime">setHeartbeatTime() (MainGui method)</a>
+
+        <ul>
+          <li><a href="modules/session.html#pywisp.session.Session.setHeartbeatTime">(Session method)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/widgets.html#pywisp.widgets.experimentview.ExperimentView.setInteractor">setInteractor() (ExperimentView method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.experimentview.PropertyDelegate.setModelData">setModelData() (PropertyDelegate method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotchart.PlotChart.setOwnAxis">setOwnAxis() (PlotChart method)</a>
+</li>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentInteractor.setParameter">setParameter() (ExperimentInteractor method)</a>
+</li>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.setQListItemBold">setQListItemBold() (MainGui method)</a>
+</li>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.setRefreshTime">setRefreshTime() (MainGui method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.dialogs.ShortcutCreator.setText">setText() (ShortcutCreator method)</a>
+</li>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.setTheme">setTheme() (MainGui method)</a>
+</li>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentInteractor.settingChanged">settingChanged (ExperimentInteractor attribute)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.experimentview.ExperimentModel.settingEdited">settingEdited (ExperimentModel attribute)</a>
+</li>
+        <li><a href="modules/experimentModules.html#pywisp.experimentModules.ExperimentModule.settings">settings (ExperimentModule attribute)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.SETTINGS_KEY">SETTINGS_KEY (ConnectionManager attribute)</a>
+</li>
+        <li><a href="modules/utils.html#pywisp.utils.setupLogging">setupLogging() (in module pywisp.utils)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.DoubleSlider.setValue">setValue() (DoubleSlider method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.dialogs.ShortcutCreator">ShortcutCreator (class in pywisp.widgets.dialogs)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.showData">showData() (PlotManager method)</a>
+</li>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.showEvent">showEvent() (MainGui method)</a>
+</li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/widgets.html#pywisp.widgets.remotepanel.RemotePanel.showMenu">showMenu() (RemotePanel method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableSlider.showValue">showValue() (MovableSlider method)</a>
+
+        <ul>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableWidget.showValue">(MovableWidget method)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.shutdown">shutdown() (ConnectionManager method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableSlider.size">size (MovableSlider attribute)</a>
+
+        <ul>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableWidget.size">(MovableWidget attribute)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/widgets.html#pywisp.widgets.experimentview.ExperimentView.sizeHint">sizeHint() (ExperimentView method)</a>
+
+        <ul>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.FreeLayout.sizeHint">(FreeLayout method)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/buffer.html#pywisp.buffer.DataPointBuffer.snapshot">snapshot() (DataPointBuffer method)</a>
+</li>
+        <li><a href="modules/store.html#pywisp.store.SqliteStore">SqliteStore (class in pywisp.store)</a>
+</li>
+        <li><a href="modules/min.html#pywisp.min.Control.START">START (Control attribute)</a>
+</li>
+        <li><a href="modules/session.html#pywisp.session.Session.start">start() (Session method)</a>
+</li>
+        <li><a href="modules/session.html#pywisp.session.Session.startAborted">startAborted (Session attribute)</a>
+</li>
+        <li><a href="modules/visualization.html#pywisp.visualization.Visualizer.startAnimation">startAnimation() (Visualizer method)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.startConfirmed">startConfirmed (ConnectionManager attribute)</a>
+</li>
+        <li><a href="modules/min.html#pywisp.min.RigStatus.startCount">startCount (RigStatus attribute)</a>
+</li>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.startExperiment">startExperiment() (MainGui method)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.startFailed">startFailed (ConnectionManager attribute)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.startHeartbeat">startHeartbeat() (ConnectionManager method)</a>
+</li>
+        <li><a href="modules/session.html#pywisp.session.Session.STARTING">STARTING (Session attribute)</a>
+</li>
+        <li><a href="modules/min.html#pywisp.min.RigStatus.startSeq">startSeq (RigStatus attribute)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.startTimeout">startTimeout (ConnectionManager attribute)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.stateChanged">stateChanged (ConnectionManager attribute)</a>
+
+        <ul>
+          <li><a href="modules/session.html#pywisp.session.Session.stateChanged">(Session attribute)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/min.html#pywisp.min.SystemFrameId.STATUS">STATUS (SystemFrameId attribute)</a>
+</li>
+        <li><a href="modules/min.html#pywisp.min.STATUS_FRAME_ID">STATUS_FRAME_ID (in module pywisp.min)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.statusFlagNames">statusFlagNames() (ConnectionManager method)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.statusTimeout">statusTimeout (ConnectionManager attribute)</a>
+</li>
+        <li><a href="modules/min.html#pywisp.min.Control.STOP">STOP (Control attribute)</a>
+</li>
+        <li><a href="modules/session.html#pywisp.session.Session.stop">stop() (Session method)</a>
+</li>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentInteractor.stopExperiment">stopExperiment() (ExperimentInteractor method)</a>
+
+        <ul>
+          <li><a href="modules/gui.html#pywisp.gui.MainGui.stopExperiment">(MainGui method)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.stopHeartbeat">stopHeartbeat() (ConnectionManager method)</a>
+</li>
+        <li><a href="modules/session.html#pywisp.session.Session.store">store (Session attribute)</a>
+</li>
+        <li><a href="modules/session.html#pywisp.session.Session.STORE_FILE">STORE_FILE (Session attribute)</a>
+</li>
+        <li><a href="modules/session.html#pywisp.session.Session.STORE_INTERVAL">STORE_INTERVAL (Session attribute)</a>
+</li>
+        <li><a href="modules/measurement.html#pywisp.measurement.Measurement.storeId">storeId (Measurement attribute)</a>
+</li>
+        <li><a href="modules/session.html#pywisp.session.Session.storeLockOwner">storeLockOwner (Session attribute)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remotepanel.RemotePanel.storePositions">storePositions() (RemotePanel method)</a>
+</li>
+        <li><a href="modules/session.html#pywisp.session.Session.storeReadOnly">storeReadOnly (Session attribute)</a>
+</li>
+        <li><a href="modules/measurement.html#pywisp.measurement.Measurement.stub">stub() (Measurement class method)</a>
+</li>
+        <li><a href="modules/min.html#pywisp.min.Control.SYNC">SYNC (Control attribute)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.sync">sync() (ConnectionManager method)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.syncConfirmed">syncConfirmed (ConnectionManager attribute)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.syncFailed">syncFailed (ConnectionManager attribute)</a>
+</li>
+        <li><a href="modules/min.html#pywisp.min.syncFrame">syncFrame() (in module pywisp.min)</a>
+</li>
+        <li><a href="modules/min.html#pywisp.min.RigStatus.syncId">syncId (RigStatus attribute)</a>
+</li>
+        <li><a href="modules/session.html#pywisp.session.Session.SYNCING">SYNCING (Session attribute)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remotepanel.RemotePanel.syncWidgets">syncWidgets() (RemotePanel method)</a>
+</li>
+        <li><a href="modules/min.html#pywisp.min.SYSTEM_FRAME_IDS">SYSTEM_FRAME_IDS (in module pywisp.min)</a>
+</li>
+        <li><a href="modules/min.html#pywisp.min.SystemFrameId">SystemFrameId (class in pywisp.min)</a>
+</li>
+    </ul></td>
+  </tr></table>
+</section>
+
+<section id="T" class="genindex-section">
+  <h2>T</h2>
+  <table style="width: 100%" class="indextable genindextable"><tr>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.tabPlots">tabPlots() (PlotManager method)</a>
+</li>
+        <li><a href="modules/session.html#pywisp.session.Session.takeOverStoreLock">takeOverStoreLock() (Session method)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connection.TcpConnection">TcpConnection (class in pywisp.connection)</a>
+</li>
+        <li><a href="modules/buffer.html#pywisp.buffer.DataPointBuffer.time">time (DataPointBuffer property)</a>
+</li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.toggleTheme">toggleTheme() (MainGui method)</a>
+</li>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentInteractor.trackingRig">trackingRig (ExperimentInteractor attribute)</a>
+</li>
+        <li><a href="modules/experiments.html#pywisp.experiments.ExperimentInteractor.trackRig">trackRig() (ExperimentInteractor method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.common.TreeWidgetStyledItemDelegate">TreeWidgetStyledItemDelegate (class in pywisp.widgets.common)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.experimentview.PropertyItem.type">type() (PropertyItem method)</a>
+</li>
+    </ul></td>
+  </tr></table>
+</section>
+
+<section id="U" class="genindex-section">
+  <h2>U</h2>
+  <table style="width: 100%" class="indextable genindextable"><tr>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/connection.html#pywisp.connection.UdpConnection">UdpConnection (class in pywisp.connection)</a>
+</li>
+        <li><a href="modules/visualization.html#pywisp.visualization.Visualizer.update">update() (Visualizer method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.updateCharts">updateCharts() (PlotManager method)</a>
+</li>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.updateCoordInfo">updateCoordInfo() (MainGui method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.plotchart.PlotChart.updateCurves">updateCurves() (PlotChart method)</a>
+</li>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.updateData">updateData() (MainGui method)</a>
+</li>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.updateDataPoints">updateDataPoints() (MainGui method)</a>
+
+        <ul>
+          <li><a href="modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.updateDataPoints">(PlotManager method)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableWidget.updateGamepad">updateGamepad() (MovableWidget method)</a>
+</li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/gui.html#pywisp.gui.MainGui.updateRemoteGamepad">updateRemoteGamepad() (MainGui method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableMultiButton.updates">updates() (MovableMultiButton method)</a>
+
+        <ul>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovablePushButton.updates">(MovablePushButton method)</a>
+</li>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableSlider.updates">(MovableSlider method)</a>
+</li>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableSwitch.updates">(MovableSwitch method)</a>
+</li>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableWidget.updates">(MovableWidget method)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/visualization.html#pywisp.visualization.MplVisualizer.updateTheme">updateTheme() (MplVisualizer method)</a>
+
+        <ul>
+          <li><a href="modules/visualization.html#pywisp.visualization.Visualizer.updateTheme">(Visualizer method)</a>
+</li>
+        </ul></li>
+        <li><a href="modules/min.html#pywisp.min.RigStatus.uptime">uptime (RigStatus attribute)</a>
+</li>
+    </ul></td>
+  </tr></table>
+</section>
+
+<section id="V" class="genindex-section">
+  <h2>V</h2>
+  <table style="width: 100%" class="indextable genindextable"><tr>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/buffer.html#pywisp.buffer.DataPointBuffer.values">values (DataPointBuffer property)</a>
+</li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/visualization.html#pywisp.visualization.Visualizer">Visualizer (class in pywisp.visualization)</a>
+</li>
+        <li><a href="modules/visualization.html#pywisp.visualization.VtkVisualizer">VtkVisualizer (class in pywisp.visualization)</a>
+</li>
+    </ul></td>
+  </tr></table>
+</section>
+
+<section id="W" class="genindex-section">
+  <h2>W</h2>
+  <table style="width: 100%" class="indextable genindextable"><tr>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/connection.html#pywisp.connection.Connection.waitForAborted">waitForAborted() (Connection class method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remotepanel.RemotePanel.widgetActivated">widgetActivated() (RemotePanel method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.dialogs.RemoteWidgetEdit.widgetClass">widgetClass() (RemoteWidgetEdit method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remotepanel.RemotePanel.widgetMoved">widgetMoved() (RemotePanel method)</a>
+</li>
+        <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableMultiButton.widgetType">widgetType (MovableMultiButton attribute)</a>
+
+        <ul>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovablePushButton.widgetType">(MovablePushButton attribute)</a>
+</li>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableSlider.widgetType">(MovableSlider attribute)</a>
+</li>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableSwitch.widgetType">(MovableSwitch attribute)</a>
+</li>
+          <li><a href="modules/widgets.html#pywisp.widgets.remote.MovableWidget.widgetType">(MovableWidget attribute)</a>
+</li>
+        </ul></li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="modules/connection.html#pywisp.connectionManager.ConnectionManager.write">write() (ConnectionManager method)</a>
+</li>
+        <li><a href="modules/connection.html#pywisp.connection.Connection.writeData">writeData() (Connection method)</a>
+</li>
+    </ul></td>
+  </tr></table>
+</section>
+
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2018-, IACE
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer no-toc">
+      
+      
+      
+    </aside>
+  </div>
+</div><script src="_static/documentation_options.js?v=51b770b3"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/scripts/furo.js?v=46bd48cc"></script>
+    <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs";
+
+
+
+
+
+const initStyles = () => {
+    const defaultStyle = document.createElement('style');
+    defaultStyle.textContent = "pre.mermaid {\n    /* Same as .mermaid-container > pre */\n    display: block;\n    width: 100%;\n}\n\npre.mermaid > svg {\n    /* Same as .mermaid-container > pre > svg */\n    height: 500px;\n    width: 100%;\n    max-width: 100% !important;\n}";
+    document.head.appendChild(defaultStyle);
+
+    const fullscreenStyle = document.createElement('style');
+    fullscreenStyle.textContent = ".mermaid-container {\n    position: relative;\n    display: flex;\n    flex-direction: row;\n    width: 100%;\n}\n\n.mermaid-container > pre {\n    display: block;\n    width: 100%;\n}\n\n.mermaid-container > pre > svg {\n    height: 500px;\n    width: 100%;\n    max-width: 100% !important;\n}\n\n.mermaid-fullscreen-btn {\n    position: absolute;\n    width: 28px;\n    height: 28px;\n    background: rgba(255, 255, 255, 0.95);\n    border: 1px solid rgba(0, 0, 0, 0.3);\n    border-radius: 4px;\n    cursor: pointer;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    transition: all 0.2s;\n    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);\n    font-size: 14px;\n    line-height: 1;\n    padding: 0;\n    color: #333;\n}\n\n.mermaid-fullscreen-btn:hover {\n    opacity: 100% !important;\n    background: rgba(255, 255, 255, 1);\n    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);\n    transform: scale(1.1);\n}\n\n.mermaid-fullscreen-btn.dark-theme {\n    background: rgba(50, 50, 50, 0.95);\n    border: 1px solid rgba(255, 255, 255, 0.3);\n    color: #e0e0e0;\n}\n\n.mermaid-fullscreen-btn.dark-theme:hover {\n    background: rgba(60, 60, 60, 1);\n    box-shadow: 0 3px 10px rgba(255, 255, 255, 0.2);\n}\n\n.mermaid-fullscreen-modal {\n    display: none;\n    position: fixed !important;\n    top: 0 !important;\n    left: 0 !important;\n    width: 95vw;\n    height: 100vh;\n    background: rgba(255, 255, 255, 0.98);\n    z-index: 9999;\n    padding: 20px;\n    overflow: auto;\n}\n\n.mermaid-fullscreen-modal.dark-theme {\n    background: rgba(0, 0, 0, 0.98);\n}\n\n.mermaid-fullscreen-modal.active {\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen {\n    position: relative;\n    width: 95vw;\n    height: 90vh;\n    max-width: 95vw;\n    max-height: 90vh;\n    background: white;\n    border-radius: 8px;\n    padding: 20px;\n    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);\n    overflow: auto;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen.dark-theme {\n    background: #1a1a1a;\n    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);\n}\n\n.mermaid-container-fullscreen pre.mermaid {\n    width: 100%;\n    height: 100%;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen .mermaid svg {\n    height: 100% !important;\n    width: 100% !important;\n    cursor: grab;\n}\n\n.mermaid-fullscreen-close {\n    position: fixed !important;\n    top: 20px !important;\n    right: 20px !important;\n    width: 40px;\n    height: 40px;\n    background: rgba(255, 255, 255, 0.95);\n    border: 1px solid rgba(0, 0, 0, 0.2);\n    border-radius: 50%;\n    cursor: pointer;\n    z-index: 10000;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);\n    transition: all 0.2s;\n    font-size: 24px;\n    line-height: 1;\n    color: #333;\n}\n\n.mermaid-fullscreen-close:hover {\n    background: white;\n    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);\n    transform: scale(1.1);\n}\n\n.mermaid-fullscreen-close.dark-theme {\n    background: rgba(50, 50, 50, 0.95);\n    border: 1px solid rgba(255, 255, 255, 0.2);\n    color: #e0e0e0;\n}\n\n.mermaid-fullscreen-close.dark-theme:hover {\n    background: rgba(60, 60, 60, 1);\n    box-shadow: 0 6px 16px rgba(255, 255, 255, 0.2);\n}\n\n.mermaid-fullscreen-modal .mermaid-fullscreen-btn {\n    display: none !important;\n}";
+    document.head.appendChild(fullscreenStyle);
+}
+
+// Detect if page has dark background
+const isDarkTheme = () => {
+    // We use a set of heuristics:
+    // 1. Check for common dark mode classes or attributes
+    // 2. Check computed background color brightness
+    if (document.documentElement.classList.contains('dark') ||
+        document.documentElement.getAttribute('data-theme') === 'dark' ||
+        document.body.classList.contains('dark') ||
+        document.body.getAttribute('data-theme') === 'dark') {
+        // console.log("Dark theme detected via class/attribute");
+        return true;
+    }
+    if (document.documentElement.classList.contains('light') ||
+        document.documentElement.getAttribute('data-theme') === 'light' ||
+        document.body.classList.contains('light') ||
+        document.body.getAttribute('data-theme') === 'light') {
+        // console.log("Light theme detected via class/attribute");
+        return false;
+    }
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        // console.log("Dark theme detected via prefers-color-scheme");
+        return true;
+    }
+    const bgColor = window.getComputedStyle(document.body).backgroundColor;
+    const match = bgColor.match(/rgb\((\d+),\s*(\d+),\s*(\d+)/);
+    if (match) {
+        const r = parseInt(match[1]);
+        const g = parseInt(match[2]);
+        const b = parseInt(match[3]);
+        const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+        // console.log("Background color brightness:", brightness);
+        return brightness < 128;
+    }
+    // console.log("No dark or light theme detected, defaulting to light theme");
+    return false;
+};
+
+let darkTheme = isDarkTheme();
+let modal = null;
+let modalContent = null;
+let previousScrollOffset = [window.scrollX, window.scrollY];
+let _lazyObserver = null;
+let _renderQueue = Promise.resolve();
+let closeModal = () => {};
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal?.classList.contains('active')) {
+        closeModal();
+    }
+});
+
+// Apply d3 zoom to each SVG. Idempotent: an SVG already wrapped is skipped,
+// so this is safe to call both for the initial batch and for diagrams that
+// render lazily once they become visible.
+const addZoomToSvgs = (svgs) => {
+    svgs.each(function() {
+        if (this.getAttribute('data-zoom-applied') === 'true') return;
+        var svg = d3.select(this);
+        svg.html("<g class='wrapper'>" + svg.html() + "</g>");
+        var inner = svg.select("g");
+        var zoom = d3.zoom().on("zoom", function(event) {
+            inner.attr("transform", event.transform);
+        });
+        svg.call(zoom);
+        this.setAttribute('data-zoom-applied', 'true');
+    });
+};
+
+const runMermaid = async (rerun) => {
+    console.log("Running mermaid diagrams, rerun =", rerun);
+    // clear all existing mermaid charts
+    let all_mermaids = document.querySelectorAll(".mermaid");
+
+    if (rerun) {
+        // Disconnect any previous lazy rendering observer
+        if (_lazyObserver) {
+            _lazyObserver.disconnect();
+            _lazyObserver = null;
+        }
+
+        all_mermaids.forEach((el) => {
+            el.removeAttribute('data-mermaid-deferred');
+            el.removeAttribute('data-mermaid-render-failed');
+            if(!el.hasAttribute("data-original-code")) {
+                // store original code
+                // console.log(`Storing original code for first run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+            if(el.getAttribute("data-processed") === "true") {
+                // remove and restore original
+                el.removeAttribute("data-processed");
+                // console.log(`Restoring original code for re-run: `, el.getAttribute('data-original-code'));
+                el.innerHTML = el.getAttribute('data-original-code');
+            } else {
+                // store original code
+                // console.log(`Storing original code for re-run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+        });
+
+        // Separate visible and hidden elements. Mermaid's layout engine measures
+        // text dimensions via the DOM, which fails for elements hidden by a parent
+        // (e.g., Reveal.js non-active slides, sphinx-design unopened tabs),
+        // producing broken SVGs. Render visible elements now, defer hidden ones.
+        const visible = [];
+        const hidden = [];
+        all_mermaids.forEach((el) => {
+            // offsetParent is null for display:none ancestors.
+            // getClientRects().length > 0 catches position:fixed elements
+            // (which also have null offsetParent but are still visible).
+            if (el.offsetParent !== null || el.getClientRects().length > 0) {
+                visible.push(el);
+            } else {
+                hidden.push(el);
+                el.setAttribute('data-mermaid-deferred', 'true');
+            }
+        });
+
+        if (visible.length > 0) {
+            try {
+                await mermaid.run({ nodes: visible });
+            } catch (e) {
+                console.error("Mermaid rendering failed:", e);
+            }
+        }
+
+        // Lazily render hidden elements when they become visible.
+        // Uses a promise chain (_renderQueue) to serialize rendering,
+        // since IntersectionObserver may report multiple entries at once
+        // and mermaid.run() is not safe to call concurrently.
+        if (hidden.length > 0) {
+            if (typeof IntersectionObserver === 'undefined') {
+                console.warn("IntersectionObserver not available; hidden mermaid diagrams will not render.");
+            } else {
+                _renderQueue = Promise.resolve();
+                _lazyObserver = new IntersectionObserver((entries) => {
+                    for (const entry of entries) {
+                        if (entry.isIntersecting && entry.target.getAttribute("data-processed") !== "true") {
+                            _lazyObserver.unobserve(entry.target);
+                            const el = entry.target;
+                            _renderQueue = _renderQueue.then(async () => {
+                                try {
+                                    await mermaid.run({ nodes: [el] });
+                                    el.removeAttribute('data-mermaid-deferred');
+                                    // Apply zoom to the now-rendered diagram, matching
+                                    // the decoration visible diagrams receive.
+                                    if (false) {
+                                        addZoomToSvgs(d3.selectAll("").select(function() {
+                                            return this.querySelector("svg");
+                                        }));
+                                    }
+                                } catch (e) {
+                                    console.error("Mermaid deferred rendering failed:", e);
+                                    el.removeAttribute('data-mermaid-deferred');
+                                    el.setAttribute('data-mermaid-render-failed', 'true');
+                                }
+                            });
+                        }
+                    }
+                });
+                hidden.forEach((el) => _lazyObserver.observe(el));
+            }
+        }
+    }
+
+    all_mermaids = document.querySelectorAll(".mermaid");
+    // Exclude deferred (hidden) and render-failed elements from completion checks
+    const mermaids_active = document.querySelectorAll(".mermaid:not([data-mermaid-deferred]):not([data-mermaid-render-failed])");
+    const mermaids_processed = document.querySelectorAll(".mermaid:not([data-mermaid-deferred]):not([data-mermaid-render-failed])[data-processed='true']");
+
+    if (false) {
+        const mermaids_to_add_zoom = 0 === -1 ? mermaids_active.length : 0;
+        if(mermaids_to_add_zoom > 0) {
+            var svgs = d3.selectAll("").select(function() {
+                return this.querySelector("svg");
+            });
+            // Wait until every active (visible) diagram has rendered. Deferred
+            // diagrams are excluded, so a fixed d3_node_count that counts a
+            // hidden diagram no longer loops forever waiting for its SVG.
+            if(mermaids_active.length !== mermaids_processed.length) {
+                setTimeout(() => runMermaid(false), 200);
+                return;
+            }
+            addZoomToSvgs(svgs);
+        }
+    } else if(mermaids_active.length !== mermaids_processed.length) {
+        // Wait for mermaid to process all diagrams
+        setTimeout(() => runMermaid(false), 200);
+        return;
+    }
+
+    // Stop here if not adding fullscreen capability
+    if (!true) return;
+
+    if (modal !== null ) {
+        // Destroy existing modal
+        modal.remove();
+        modal = null;
+        modalContent = null;
+    }
+
+    modal = document.createElement('div');
+    modal.className = 'mermaid-fullscreen-modal' + (darkTheme ? ' dark-theme' : '');
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', 'Fullscreen diagram viewer');
+    modal.innerHTML = `
+        <button class="mermaid-fullscreen-close${darkTheme ? ' dark-theme' : ''}" aria-label="Close fullscreen">✕</button>
+        <div class="mermaid-container-fullscreen${darkTheme ? ' dark-theme' : ''}"></div>
+    `;
+    document.body.appendChild(modal);
+
+    modalContent = modal.querySelector('.mermaid-container-fullscreen');
+    const closeBtn = modal.querySelector('.mermaid-fullscreen-close');
+
+    closeModal = () => {
+        modal.classList.remove('active');
+        modalContent.innerHTML = '';
+        document.body.style.overflow = ''
+        window.scrollTo({left: previousScrollOffset[0], top: previousScrollOffset[1], behavior: 'instant'});
+    };
+
+    closeBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+    });
+    document.querySelectorAll('.mermaid').forEach((mermaidDiv) => {
+        if (mermaidDiv.parentNode.classList.contains('mermaid-container') ||
+            mermaidDiv.closest('.mermaid-fullscreen-modal')) {
+            // Already processed, adjust button class if needed
+            const existingBtn = mermaidDiv.parentNode.querySelector('.mermaid-fullscreen-btn');
+            if (existingBtn) {
+                existingBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
+            }
+            return;
+        }
+
+        const container = document.createElement('div');
+        container.className = 'mermaid-container';
+        mermaidDiv.parentNode.insertBefore(container, mermaidDiv);
+        container.appendChild(mermaidDiv);
+
+        const fullscreenBtn = document.createElement('button');
+        fullscreenBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
+        fullscreenBtn.setAttribute('aria-label', 'View diagram in fullscreen');
+        fullscreenBtn.textContent = "\u26f6";
+        fullscreenBtn.style.opacity = "50%";
+
+        // Calculate dynamic position based on diagram's margin and padding
+        const diagramStyle = window.getComputedStyle(mermaidDiv);
+        const marginTop = parseFloat(diagramStyle.marginTop) || 0;
+        const marginRight = parseFloat(diagramStyle.marginRight) || 0;
+        const paddingTop = parseFloat(diagramStyle.paddingTop) || 0;
+        const paddingRight = parseFloat(diagramStyle.paddingRight) || 0;
+        fullscreenBtn.style.top = `${marginTop + paddingTop + 4}px`;
+        fullscreenBtn.style.right = `${marginRight + paddingRight + 4}px`;
+
+        fullscreenBtn.addEventListener('click', () => {
+            previousScrollOffset = [window.scrollX, window.scrollY];
+            const clone = mermaidDiv.cloneNode(true);
+            modalContent.innerHTML = '';
+            modalContent.appendChild(clone);
+
+            const svg = clone.querySelector('svg');
+            if (svg) {
+                svg.removeAttribute('width');
+                svg.removeAttribute('height');
+                svg.style.width = '100%';
+                svg.style.height = 'auto';
+                svg.style.maxWidth = '100%';
+                svg.style.display = 'block';
+
+                if (false) {
+                    setTimeout(() => {
+                        const g = svg.querySelector('g');
+                        if (g) {
+                            var svgD3 = d3.select(svg);
+                            svgD3.html("<g class='wrapper'>" + svgD3.html() + "</g>");
+                            var inner = svgD3.select("g");
+                            var zoom = d3.zoom().on("zoom", function(event) {
+                                inner.attr("transform", event.transform);
+                            });
+                            svgD3.call(zoom);
+                        }
+                    }, 100);
+                }
+            }
+
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        });
+        container.appendChild(fullscreenBtn);
+    });
+};
+
+
+
+const load = async () => {
+    initStyles();
+
+
+    await runMermaid(true);
+
+    const reRunIfThemeChanges = async () => {
+        const newDarkTheme = isDarkTheme();
+        if (newDarkTheme !== darkTheme) {
+            darkTheme = newDarkTheme;
+            console.log("Theme change detected, re-running mermaid with", darkTheme ? "dark" : "default", "theme");
+            await mermaid.initialize(
+                {...{"startOnLoad": false},
+                ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
+                }
+            );
+            await runMermaid(true);
+        }
+    };
+
+    // Update theme classes when theme changes
+    const themeObserver = new MutationObserver(reRunIfThemeChanges);
+    themeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+    themeObserver.observe(document.body, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+};
+
+
+
+
+
+console.log("Initializing mermaid with", darkTheme ? "dark" : "default", "theme");
+mermaid.initialize(
+    {...{"startOnLoad": false},
+    ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
+    }
+);
+
+window.addEventListener("load", load);
+window.runMermaid = runMermaid;</script>
+    </body>
+</html>

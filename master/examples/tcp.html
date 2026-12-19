@@ -1,0 +1,646 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="PyWisp Modules Reference" href="../modules/index.html"><link rel="prev" title="Generic - Python" href="generic.html">
+        <link rel="prefetch" href="../_static/icon128.png" as="image">
+
+    <link rel="shortcut icon" href="../_static/icon.ico"><!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+        <title>TCP/IP - Communication - PyWisp</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../index.html"><div class="brand">PyWisp</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo" src="../_static/icon128.png" alt="Logo"/>
+  </div>
+  
+  <span class="sidebar-brand-text">PyWisp</span>
+  
+</a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../guide/index.html">Guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../communication/index.html">Communication Diagrams</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../transport/index.html">Communication Layer</a></li>
+<li class="toctree-l1 current has-children"><a class="reference internal" href="index.html">Examples</a><input aria-label="Toggle navigation of Examples" checked="" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="generic.html">Generic - Python</a></li>
+<li class="toctree-l2 current current-page"><a class="current reference internal" href="#">TCP/IP - Communication</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../modules/index.html">PyWisp Modules Reference</a><input aria-label="Toggle navigation of PyWisp Modules Reference" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../modules/buffer.html">Buffer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../modules/connection.html">Connection</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../modules/experimentModules.html">Experiment Modules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../modules/experiments.html">Experiments</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../modules/export.html">Export</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../modules/gui.html">GUI</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../modules/measurement.html">Measurement</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../modules/min.html">Min Protocol</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../modules/registry.html">Registry</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../modules/session.html">Session</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../modules/store.html">Store</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../modules/utils.html">Utils</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../modules/visualization.html">Visualization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../modules/widgets.html">Widgets</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../gamepad/index.html">Gamepad Support</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../contributing.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../authors.html">Credits</a></li>
+</ul>
+
+</div>
+<div class="versions" style="padding: var(--sidebar-item-spacing-vertical) var(--sidebar-item-spacing-horizontal)">
+  <span class="sidebar-tree caption-text">Version</span>
+  <select id="docs-version" aria-label="Documentation version" hidden></select>
+</div>
+<script>
+  (function () {
+    // the folder of this version, versions.json lies next to it
+    var root = new URL("../index.html", window.location.href);
+    var select = document.getElementById("docs-version");
+    fetch(new URL("../versions.json", root)).then(function (response) {
+      return response.ok ? response.json() : [];
+    }).then(function (versions) {
+      versions.forEach(function (version) {
+        var option = new Option(version.title, version.name, false, version.name === "master");
+        select.add(option);
+      });
+      select.hidden = !versions.length;
+    });
+    select.addEventListener("change", function () {
+      // the start page of the other version, a page of this one may not exist there
+      window.location.href = new URL("../" + select.value + "/", root).href;
+    });
+  })();
+</script></div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="../_sources/examples/tcp.rst.txt" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div>
+<div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section id="tcp-ip-communication">
+<h1>TCP/IP - Communication<a class="headerlink" href="#tcp-ip-communication" title="Link to this heading">¶</a></h1>
+<p>Currently one implementation variant is available for:</p>
+<nav class="contents local" id="contents">
+<ul class="simple">
+<li><p><a class="reference internal" href="#b-r" id="id4">B&amp;R</a></p>
+<ul>
+<li><p><a class="reference internal" href="#server" id="id5">Server</a></p>
+<ul>
+<li><p><a class="reference internal" href="#requirements" id="id6">Requirements</a></p></li>
+<li><p><a class="reference internal" href="#usage" id="id7">Usage</a></p></li>
+<li><p><a class="reference internal" href="#structure" id="id8">Structure</a></p></li>
+</ul>
+</li>
+<li><p><a class="reference internal" href="#client" id="id9">Client</a></p>
+<ul>
+<li><p><a class="reference internal" href="#id1" id="id10">Usage</a></p></li>
+<li><p><a class="reference internal" href="#communication" id="id11">Communication</a></p></li>
+</ul>
+</li>
+<li><p><a class="reference internal" href="#test-with-arsim" id="id12">Test with ARsim</a></p>
+<ul>
+<li><p><a class="reference internal" href="#id2" id="id13">Requirements</a></p></li>
+<li><p><a class="reference internal" href="#id3" id="id14">Usage</a></p></li>
+<li><p><a class="reference internal" href="#connecting-pywisp-afterwards" id="id15">Connecting pyWisp afterwards</a></p></li>
+<li><p><a class="reference internal" href="#tests" id="id16">Tests</a></p></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</nav>
+<section id="b-r">
+<h2><a class="toc-backref" href="#id4" role="doc-backlink">B&amp;R</a><a class="headerlink" href="#b-r" title="Link to this heading">¶</a></h2>
+<p>The server is a B&amp;R Automation Studio project in <code class="docutils literal notranslate"><span class="pre">examples/bur/server</span></code>, the client the pyWisp app in
+<code class="docutils literal notranslate"><span class="pre">examples/bur/client</span></code>.</p>
+<section id="server">
+<h3><a class="toc-backref" href="#id5" role="doc-backlink">Server</a><a class="headerlink" href="#server" title="Link to this heading">¶</a></h3>
+<section id="requirements">
+<h4><a class="toc-backref" href="#id6" role="doc-backlink">Requirements</a><a class="headerlink" href="#requirements" title="Link to this heading">¶</a></h4>
+<p>For the usage of the B&amp;R code the following programs are needed:</p>
+<ul class="simple">
+<li><p>B&amp;R Automation Studio 4.4 (the project is saved with 4.4.6.71 SP)</p></li>
+</ul>
+</section>
+<section id="usage">
+<h4><a class="toc-backref" href="#id7" role="doc-backlink">Usage</a><a class="headerlink" href="#usage" title="Link to this heading">¶</a></h4>
+<p>Open <code class="docutils literal notranslate"><span class="pre">br_server.apj</span></code> in Automation Studio and build it. Start the simulation (ARsim) or a PLC and transfer the
+project to it. The server listens on TCP port 50007, the ip is set in the <code class="docutils literal notranslate"><span class="pre">connection.py</span></code> of the client
+(<code class="docutils literal notranslate"><span class="pre">127.0.0.1</span></code> for ARsim on the same pc).</p>
+<p><code class="docutils literal notranslate"><span class="pre">../test/arsim_test.py</span></code> does build, ARsim start and a TCP integration test in one step, see its README.</p>
+</section>
+<section id="structure">
+<h4><a class="toc-backref" href="#id8" role="doc-backlink">Structure</a><a class="headerlink" href="#structure" title="Link to this heading">¶</a></h4>
+<p>Both tasks run in <code class="docutils literal notranslate"><span class="pre">Cyclic#4</span></code> (100 ms), <code class="docutils literal notranslate"><span class="pre">ControlLoop</span></code> before <code class="docutils literal notranslate"><span class="pre">TcpIpServer</span></code>:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">ControlLoop</span></code> computes the ramp (<code class="docutils literal notranslate"><span class="pre">trajData.dOutput</span></code>) and interpolates the received series
+(<code class="docutils literal notranslate"><span class="pre">trajData.dSeriesOutput</span></code>) at <code class="docutils literal notranslate"><span class="pre">benchData.lTime</span></code> [ms].</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">TcpIpServer</span></code> runs the <code class="docutils literal notranslate"><span class="pre">TcpIpServer</span></code> library, which accepts one client at a time and handles the experiment
+control of pyWisp (start, stop, heartbeat, sync, status frame), and passes all other frames to <code class="docutils literal notranslate"><span class="pre">Transport</span></code>.
+Frames are sent and received as MIN frames (<code class="docutils literal notranslate"><span class="pre">TcpIp/Min.h</span></code>, as <code class="docutils literal notranslate"><span class="pre">pywisp.TcpConnection</span></code>), with up to 128 bytes
+payload.
+While the experiment runs it sends the data frames every cycle and counts <code class="docutils literal notranslate"><span class="pre">benchData.lTime</span></code> up by 100 ms,
+a start resets it to 0.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Transport</span></code> packs and unpacks the data frames, <code class="docutils literal notranslate"><span class="pre">Frame</span></code> packs little endian, as <code class="docutils literal notranslate"><span class="pre">struct</span></code> format <code class="docutils literal notranslate"><span class="pre">&lt;</span></code>.</p></li>
+</ul>
+<p>The experiment control works like the <code class="docutils literal notranslate"><span class="pre">Experiment</span></code> of tool-libs:</p>
+<ul class="simple">
+<li><p>Without heartbeat for 1 s the experiment stops and the server sends a control frame with payload 0 (missed
+heartbeat), pyWisp stops the experiment and keeps the connection. <code class="docutils literal notranslate"><span class="pre">HeartbeatTime</span></code> in <code class="docutils literal notranslate"><span class="pre">default.sreg</span></code> must be
+above 0 and below 1000 ms.</p></li>
+<li><p>The server serves one client at a time and drops a client that sends nothing for 3 s (<code class="docutils literal notranslate"><span class="pre">CLIENT_TIMEOUT</span></code>),
+idle or running, e.g. one that vanished without closing the connection. pyWisp sends a heartbeat every 500 ms
+while connected (<code class="docutils literal notranslate"><span class="pre">heartbeatInterval</span></code> of the connection, must not be 0 for this server).</p></li>
+<li><p>The status frame (<code class="docutils literal notranslate"><span class="pre">pywisp.min.RigStatus</span></code>) is sent every 250 ms (with a 100 ms cycle every 300 ms), at a start
+and at a sync. It carries the number and the CRC32 of the frames received before the start or sync, so pyWisp
+can check that the parameters arrived. Only frames the transport accepts are counted (<code class="docutils literal notranslate"><span class="pre">Comm::handleFrame</span></code>
+returns <code class="docutils literal notranslate"><span class="pre">ACCEPTED</span></code>). Frames without a handler (<code class="docutils literal notranslate"><span class="pre">UNHANDLED</span></code>) or with a value it cannot use (<code class="docutils literal notranslate"><span class="pre">REJECTED</span></code>, e.g. a
+series that is too long) are not counted, so the sync does not match and pyWisp does not start, and they are
+reported with a warning in a log frame (id 3).</p></li>
+</ul>
+</section>
+</section>
+<section id="client">
+<h3><a class="toc-backref" href="#id9" role="doc-backlink">Client</a><a class="headerlink" href="#client" title="Link to this heading">¶</a></h3>
+<section id="id1">
+<h4><a class="toc-backref" href="#id10" role="doc-backlink">Usage</a><a class="headerlink" href="#id1" title="Link to this heading">¶</a></h4>
+<p>Set the ip of the PLC in <code class="docutils literal notranslate"><span class="pre">connection.py</span></code> (<code class="docutils literal notranslate"><span class="pre">127.0.0.1</span></code> for ARsim on the same pc) and run the client from its
+folder:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">cd</span> <span class="n">examples</span><span class="o">/</span><span class="n">bur</span><span class="o">/</span><span class="n">client</span>
+<span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="n">main</span><span class="o">.</span><span class="n">py</span>
+</pre></div>
+</div>
+</section>
+<section id="communication">
+<h4><a class="toc-backref" href="#id11" role="doc-backlink">Communication</a><a class="headerlink" href="#communication" title="Link to this heading">¶</a></h4>
+<p>pyWisp’s <code class="docutils literal notranslate"><span class="pre">TcpConnection</span></code> sends and receives MIN frames as with the tool-libs rigs: id, length, up to 128 bytes
+payload and CRC32, decoded on the PLC by <code class="docutils literal notranslate"><span class="pre">TcpIp/Min.h</span></code>. All data is little endian. The ids 1 to 5 are reserved for the system frames, the modules
+use the ids from 10 on.</p>
+<p><code class="docutils literal notranslate"><span class="pre">Start</span></code> sends the parameters and a sync while the server is idle, the server confirms count and CRC32 of the
+received frames with a status frame, only then pyWisp sends the start (the server reports count 0 and CRC 0 with it).
+Without the confirmation the experiment is not started and a message box says why. The column <code class="docutils literal notranslate"><span class="pre">Rig</span></code> of the
+parameter view shows the confirmed values, red for edited ones until they are sent (<code class="docutils literal notranslate"><span class="pre">F8</span></code>) and confirmed. The
+confirmed values are logged with the measurement and exported as CSV columns <code class="docutils literal notranslate"><span class="pre">Module.setting</span></code> after <code class="docutils literal notranslate"><span class="pre">time</span></code>.</p>
+<p>The frames:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 10.0%" />
+<col style="width: 30.0%" />
+<col style="width: 30.0%" />
+<col style="width: 15.0%" />
+<col style="width: 15.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>ID</p></th>
+<th class="head"><p>Data type</p></th>
+<th class="head"><p>Usage</p></th>
+<th class="head"><p>Direction</p></th>
+<th class="head"><p>Class</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>1</p></td>
+<td><p>1x byte (+ 1x byte)</p></td>
+<td><p>experiment control (<code class="docutils literal notranslate"><span class="pre">pywisp.min.Control</span></code>): 0 stop, 1 start, 2 heartbeat, 6 + sync id = sync,
+handled by <code class="docutils literal notranslate"><span class="pre">TcpIpServer</span></code></p></td>
+<td><p>to server</p></td>
+<td></td>
+</tr>
+<tr class="row-odd"><td><p>1</p></td>
+<td><p>1x byte (0)</p></td>
+<td><p>missed heartbeat: no heartbeat for 1 s, the experiment was stopped</p></td>
+<td><p>from server</p></td>
+<td></td>
+</tr>
+<tr class="row-even"><td><p>2</p></td>
+<td><p>4x byte + unsigned short + 2x unsigned long + byte + unsigned short + unsigned long</p></td>
+<td><p>status (<code class="docutils literal notranslate"><span class="pre">pywisp.min.RigStatus</span></code>): version 1, running, flags, start counter, count and CRC32 of the frames
+before the last start, uptime [ms], sync id, count and CRC32 of the frames before the sync</p></td>
+<td><p>from server</p></td>
+<td></td>
+</tr>
+<tr class="row-odd"><td><p>3-5</p></td>
+<td></td>
+<td><p>reserved for future system frames</p></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="row-even"><td><p>10</p></td>
+<td><p>unsigned long + double + float + short + byte + 2x double</p></td>
+<td><p>time [ms] + Value1 + Value2 + Value3 + Value4 + ValueNan + ValueInf</p></td>
+<td><p>from server</p></td>
+<td><p>Test (testbench)</p></td>
+</tr>
+<tr class="row-odd"><td><p>11</p></td>
+<td><p>unsigned long + double</p></td>
+<td><p>time [ms] + ramp output</p></td>
+<td><p>from server</p></td>
+<td><p>RampTrajectory (trajectory)</p></td>
+</tr>
+<tr class="row-even"><td><p>12</p></td>
+<td><p>double + float + short + byte</p></td>
+<td><p>Value1 + Value2 + Value3 + Value4</p></td>
+<td><p>to server</p></td>
+<td><p>Test (testbench)</p></td>
+</tr>
+<tr class="row-odd"><td><p>13</p></td>
+<td><p>double + unsigned long + double + unsigned long</p></td>
+<td><p>StartValue, StartTime [ms], EndValue, EndTime [ms]</p></td>
+<td><p>to server</p></td>
+<td><p>RampTrajectory (trajectory)</p></td>
+</tr>
+<tr class="row-even"><td><p>14</p></td>
+<td><p>unsigned short + 9x double, then 10x double per frame</p></td>
+<td><p>number of values, then all times [ms] and all values of the series (at most 256 values)</p></td>
+<td><p>to server</p></td>
+<td><p>SeriesTrajectory (trajectory)</p></td>
+</tr>
+<tr class="row-odd"><td><p>15</p></td>
+<td><p>unsigned long + double</p></td>
+<td><p>time [ms] + series output</p></td>
+<td><p>from server</p></td>
+<td><p>SeriesTrajectory (trajectory)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</section>
+<section id="test-with-arsim">
+<h3><a class="toc-backref" href="#id12" role="doc-backlink">Test with ARsim</a><a class="headerlink" href="#test-with-arsim" title="Link to this heading">¶</a></h3>
+<section id="id2">
+<h4><a class="toc-backref" href="#id13" role="doc-backlink">Requirements</a><a class="headerlink" href="#id2" title="Link to this heading">¶</a></h4>
+<ul class="simple">
+<li><p>Windows with B&amp;R Automation Studio 4.4 (<code class="docutils literal notranslate"><span class="pre">BR.AS.Build.exe</span></code>) and PVI (<code class="docutils literal notranslate"><span class="pre">PVITransfer.exe</span></code>)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">uv</span></code></p></li>
+</ul>
+<p>Both are searched below <code class="docutils literal notranslate"><span class="pre">C:\BrAutomation</span></code> (Automation Studio 4.4 preferred, the project version), pass
+<code class="docutils literal notranslate"><span class="pre">--as-build</span></code> and <code class="docutils literal notranslate"><span class="pre">--pvi-transfer</span></code> with the path of the exe if they are elsewhere or the wrong one is used. The test
+alone (<code class="docutils literal notranslate"><span class="pre">--test-only</span></code>) runs on any OS against a running server.</p>
+</section>
+<section id="id3">
+<h4><a class="toc-backref" href="#id14" role="doc-backlink">Usage</a><a class="headerlink" href="#id3" title="Link to this heading">¶</a></h4>
+<p>From the repository root:</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="n">examples</span><span class="p">/</span><span class="n">bur</span><span class="p">/</span><span class="n">test</span><span class="p">/</span><span class="n">arsim_test</span><span class="p">.</span><span class="n">py</span>                               <span class="c"># build, ARsim, test, stop ARsim</span>
+<span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="n">examples</span><span class="p">/</span><span class="n">bur</span><span class="p">/</span><span class="n">test</span><span class="p">/</span><span class="n">arsim_test</span><span class="p">.</span><span class="n">py</span> <span class="p">-</span><span class="n">-skip-build</span> <span class="p">-</span><span class="n">-keep-running</span>   <span class="c"># reuse the last build, keep ARsim</span>
+<span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="n">examples</span><span class="p">/</span><span class="n">bur</span><span class="p">/</span><span class="n">test</span><span class="p">/</span><span class="n">arsim_test</span><span class="p">.</span><span class="n">py</span> <span class="p">-</span><span class="n">-target-ip</span> <span class="n">10</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">2</span>         <span class="c"># build for and install on the PLC</span>
+<span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="n">examples</span><span class="p">/</span><span class="n">bur</span><span class="p">/</span><span class="n">test</span><span class="p">/</span><span class="n">arsim_test</span><span class="p">.</span><span class="n">py</span> <span class="p">-</span><span class="n">-test-only</span> <span class="p">-</span><span class="n">-host</span> <span class="n">10</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">2</span>   <span class="c"># test a running server only</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">--install-mode</span> <span class="pre">ForceInitialInstallation</span></code> reinstalls everything on the PLC if the consistent install fails.
+The exit code is the number of failed tests, 1 if build, transfer or start failed, so the script can run in CI.</p>
+<p>Steps:</p>
+<ol class="arabic simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">BR.AS.Build.exe</span> <span class="pre">br_server.apj</span> <span class="pre">-c</span> <span class="pre">minimal</span> <span class="pre">-buildMode</span> <span class="pre">Rebuild</span> <span class="pre">-simulation</span> <span class="pre">-buildRUCPackage</span></code>
+(without <code class="docutils literal notranslate"><span class="pre">-simulation</span></code> for the PLC)</p></li>
+<li><p>ARsim: <code class="docutils literal notranslate"><span class="pre">PVITransfer.exe</span></code> creates the ARsim directory from <code class="docutils literal notranslate"><span class="pre">Binaries/minimal/.../RUCPackage.zip</span></code>
+(<code class="docutils literal notranslate"><span class="pre">CreateARsimStructure</span></code>, PVI 6 calls it <code class="docutils literal notranslate"><span class="pre">OfflineCommissioning</span></code>), the script starts <code class="docutils literal notranslate"><span class="pre">ar000loader.exe</span></code> from it.
+PLC: <code class="docutils literal notranslate"><span class="pre">PVITransfer.exe</span></code> installs the RUC package (<code class="docutils literal notranslate"><span class="pre">Connection</span></code> + <code class="docutils literal notranslate"><span class="pre">Transfer</span></code>), the PLC restarts.</p></li>
+<li><p>wait until the server listens on port 50007, run the tests</p></li>
+<li><p>stop ARsim (<code class="docutils literal notranslate"><span class="pre">ar000loader.exe</span></code>, <code class="docutils literal notranslate"><span class="pre">AR000.exe</span></code>), unless <code class="docutils literal notranslate"><span class="pre">--keep-running</span></code></p></li>
+</ol>
+</section>
+<section id="connecting-pywisp-afterwards">
+<h4><a class="toc-backref" href="#id15" role="doc-backlink">Connecting pyWisp afterwards</a><a class="headerlink" href="#connecting-pywisp-afterwards" title="Link to this heading">¶</a></h4>
+<p>With <code class="docutils literal notranslate"><span class="pre">--keep-running</span></code> ARsim keeps running after the test and the client connects to it as usual
+(<code class="docutils literal notranslate"><span class="pre">connection.py</span></code> uses <code class="docutils literal notranslate"><span class="pre">127.0.0.1:50007</span></code>):</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="n">examples</span><span class="p">/</span><span class="n">bur</span><span class="p">/</span><span class="n">test</span><span class="p">/</span><span class="n">arsim_test</span><span class="p">.</span><span class="n">py</span> <span class="p">-</span><span class="n">-skip-build</span> <span class="p">-</span><span class="n">-keep-running</span>
+<span class="nb">cd </span><span class="n">examples</span><span class="p">/</span><span class="n">bur</span><span class="p">/</span><span class="n">client</span>
+<span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="n">main</span><span class="p">.</span><span class="n">py</span>
+</pre></div>
+</div>
+<p>The server serves one client at a time: while pyWisp is connected the test fails, and right after the test it may
+take 1-2 s until the server accepts the next client. To stop ARsim, run the script again (it stops a running ARsim
+first) or <code class="docutils literal notranslate"><span class="pre">taskkill</span> <span class="pre">/F</span> <span class="pre">/IM</span> <span class="pre">ar000loader.exe</span> <span class="pre">/IM</span> <span class="pre">AR000.exe</span></code>.</p>
+</section>
+<section id="tests">
+<h4><a class="toc-backref" href="#id16" role="doc-backlink">Tests</a><a class="headerlink" href="#tests" title="Link to this heading">¶</a></h4>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">testIdleStatus</span></code></dt><dd><p>the status frame (id 2) arrives while idle, version 1, not running</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">testStartSyncStop</span></code></dt><dd><p>start after two parameter frames (one of 128 bytes with <code class="docutils literal notranslate"><span class="pre">AA</span> <span class="pre">AA</span></code> sequences, which MIN stuffs): start counter, frame count and CRC32 match <code class="docutils literal notranslate"><span class="pre">pywisp.min.frameCrc</span></code>;
+a sync confirms the frames since the last control frame; stop</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">testSyncBeforeStart</span></code></dt><dd><p>as pyWisp starts: two parameter frames and a sync while idle, the status confirms their count and CRC32 and
+stays idle; the following start reports count 0 and CRC 0</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">testDataFrames</span></code></dt><dd><p>the <code class="docutils literal notranslate"><span class="pre">Test</span></code> parameters (frame 12) come back in frame 10, whose time starts at 0 and grows by 100 ms;
+warns if the server does not run in real time (<code class="docutils literal notranslate"><span class="pre">Cyclic#4</span></code>)</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">testMissedHeartbeat</span></code></dt><dd><p>without heartbeats the server stops after 1 s and sends id 1 with payload 0, a client that sends heartbeats
+again is kept</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">testSilentClientIsDropped</span></code></dt><dd><p>the server drops a client that sends nothing for 3 s</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">testReconnectAfterAbort</span></code></dt><dd><p>after a client vanished during a run, the next client gets an idle status, and its start is confirmed
+(the server dropped the partial MIN frame of the old client)</p>
+</dd>
+</dl>
+</section>
+</section>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          <a class="next-page" href="../modules/index.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">PyWisp Modules Reference</div>
+              </div>
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+            </a>
+          <a class="prev-page" href="generic.html">
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">Generic - Python</div>
+                
+              </div>
+            </a>
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2018-, IACE
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">TCP/IP - Communication</a><ul>
+<li><a class="reference internal" href="#b-r">B&amp;R</a><ul>
+<li><a class="reference internal" href="#server">Server</a><ul>
+<li><a class="reference internal" href="#requirements">Requirements</a></li>
+<li><a class="reference internal" href="#usage">Usage</a></li>
+<li><a class="reference internal" href="#structure">Structure</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#client">Client</a><ul>
+<li><a class="reference internal" href="#id1">Usage</a></li>
+<li><a class="reference internal" href="#communication">Communication</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#test-with-arsim">Test with ARsim</a><ul>
+<li><a class="reference internal" href="#id2">Requirements</a></li>
+<li><a class="reference internal" href="#id3">Usage</a></li>
+<li><a class="reference internal" href="#connecting-pywisp-afterwards">Connecting pyWisp afterwards</a></li>
+<li><a class="reference internal" href="#tests">Tests</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="../_static/documentation_options.js?v=51b770b3"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
+    </body>
+</html>

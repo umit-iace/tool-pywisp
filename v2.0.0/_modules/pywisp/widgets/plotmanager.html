@@ -1,0 +1,1501 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html">
+        <link rel="prefetch" href="../../../_static/icon128.png" as="image">
+
+    <link rel="shortcut icon" href="../../../_static/icon.ico"><!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+        <title>pywisp.widgets.plotmanager - PyWisp</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../../index.html"><div class="brand">PyWisp</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon no-toc" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo" src="../../../_static/icon128.png" alt="Logo"/>
+  </div>
+  
+  <span class="sidebar-brand-text">PyWisp</span>
+  
+</a><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../guide/index.html">Guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../communication/index.html">Communication Diagrams</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../transport/index.html">Communication Layer</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><input aria-label="Toggle navigation of Examples" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples/generic.html">Generic - Python</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples/tcp.html">TCP/IP - Communication</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../modules/index.html">PyWisp Modules Reference</a><input aria-label="Toggle navigation of PyWisp Modules Reference" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../modules/buffer.html">Buffer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../modules/connection.html">Connection</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../modules/experimentModules.html">Experiment Modules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../modules/experiments.html">Experiments</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../modules/export.html">Export</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../modules/gui.html">GUI</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../modules/measurement.html">Measurement</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../modules/min.html">Min Protocol</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../modules/registry.html">Registry</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../modules/session.html">Session</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../modules/store.html">Store</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../modules/utils.html">Utils</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../modules/visualization.html">Visualization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../modules/widgets.html">Widgets</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../gamepad/index.html">Gamepad Support</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../contributing.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../authors.html">Credits</a></li>
+</ul>
+
+</div>
+<div class="versions" style="padding: var(--sidebar-item-spacing-vertical) var(--sidebar-item-spacing-horizontal)">
+  <span class="sidebar-tree caption-text">Version</span>
+  <select id="docs-version" aria-label="Documentation version" hidden></select>
+</div>
+<script>
+  (function () {
+    // the folder of this version, versions.json lies next to it
+    var root = new URL("../../../index.html", window.location.href);
+    var select = document.getElementById("docs-version");
+    fetch(new URL("../versions.json", root)).then(function (response) {
+      return response.ok ? response.json() : [];
+    }).then(function (versions) {
+      versions.forEach(function (version) {
+        var option = new Option(version.title, version.name, false, version.name === "v2.0.0");
+        select.add(option);
+      });
+      select.hidden = !versions.length;
+    });
+    select.addEventListener("change", function () {
+      // the start page of the other version, a page of this one may not exist there
+      window.location.href = new URL("../" + select.value + "/", root).href;
+    });
+  })();
+</script></div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon no-toc" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <h1>Source code for pywisp.widgets.plotmanager</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""</span>
+<span class="sd">The plots of the plot area and the data point tree that fills them, and the export of data points.</span>
+<span class="sd">"""</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">PyQt6.QtCore</span><span class="w"> </span><span class="kn">import</span> <span class="n">QEvent</span><span class="p">,</span> <span class="n">Qt</span><span class="p">,</span> <span class="n">QTimer</span><span class="p">,</span> <span class="n">pyqtSignal</span><span class="p">,</span> <span class="n">pyqtSlot</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PyQt6.QtGui</span><span class="w"> </span><span class="kn">import</span> <span class="n">QActionGroup</span><span class="p">,</span> <span class="n">QColor</span><span class="p">,</span> <span class="n">QGuiApplication</span><span class="p">,</span> <span class="n">QIcon</span><span class="p">,</span> <span class="n">QPixmap</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PyQt6.QtWidgets</span><span class="w"> </span><span class="kn">import</span> <span class="n">QCheckBox</span><span class="p">,</span> <span class="n">QColorDialog</span><span class="p">,</span> <span class="n">QDockWidget</span><span class="p">,</span> <span class="n">QHBoxLayout</span><span class="p">,</span> <span class="n">QInputDialog</span><span class="p">,</span> <span class="n">QLineEdit</span><span class="p">,</span> \
+    <span class="n">QMenu</span><span class="p">,</span> <span class="n">QPushButton</span><span class="p">,</span> <span class="n">QSpinBox</span><span class="p">,</span> <span class="n">QTabBar</span><span class="p">,</span> <span class="n">QTreeWidget</span><span class="p">,</span> <span class="n">QTreeWidgetItem</span><span class="p">,</span> <span class="n">QTreeWidgetItemIterator</span><span class="p">,</span> <span class="n">QVBoxLayout</span><span class="p">,</span> <span class="n">QWidget</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">..buffer</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataPointBuffer</span><span class="p">,</span> <span class="n">ElementBuffer</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..export</span><span class="w"> </span><span class="kn">import</span> <span class="n">Exporter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.common</span><span class="w"> </span><span class="kn">import</span> <span class="n">TreeWidgetStyledItemDelegate</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.dialogs</span><span class="w"> </span><span class="kn">import</span> <span class="n">ExportDialog</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.fileselector</span><span class="w"> </span><span class="kn">import</span> <span class="n">FileSelector</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.plotchart</span><span class="w"> </span><span class="kn">import</span> <span class="n">PlotChart</span>
+
+<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"PlotManager"</span><span class="p">]</span>
+
+<span class="c1"># the selection of the tree is drawn by TreeWidgetStyledItemDelegate</span>
+<span class="n">TREE_STYLE_SHEET</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">    QTreeView {</span>
+<span class="s2">        selection-background-color: transparent;</span>
+<span class="s2">    }</span>
+<span class="s2">    QTreeView::item:selected { }</span>
+<span class="s2">    QTreeView::item:hover { }</span>
+<span class="s2">    QTreeView::item:hover:selected { }</span>
+<span class="s2">"""</span>
+
+<span class="c1">#: title of the tab after the last tab of each tab group of the plot area that adds a plot</span>
+<span class="n">ADD_TAB</span> <span class="o">=</span> <span class="s2">"+"</span>
+<span class="c1">#: smallest width of a plot tab, more tabs than fit are scrolled</span>
+<span class="n">TAB_MIN_WIDTH</span> <span class="o">=</span> <span class="s2">"6em"</span>
+<span class="c1">#: interval in ms to check again whether a pressed tab was released</span>
+<span class="n">PLACE_RETRY_MS</span> <span class="o">=</span> <span class="mi">100</span>
+
+<span class="c1">#: interpolation between the points of a curve, the value is the pyqtgraph step mode</span>
+<span class="n">INTERPOLATIONS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"Linear"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"Zero-order hold"</span><span class="p">:</span> <span class="s2">"left"</span><span class="p">}</span>
+<span class="c1">#: downsampling of the curve when it has more points than pixels, the value is the method of the chart</span>
+<span class="n">DOWNSAMPLINGS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"Off"</span><span class="p">:</span> <span class="s2">"off"</span><span class="p">,</span> <span class="s2">"Subsample"</span><span class="p">:</span> <span class="s2">"subsample"</span><span class="p">,</span> <span class="s2">"Mean"</span><span class="p">:</span> <span class="s2">"mean"</span><span class="p">,</span> <span class="s2">"Peak"</span><span class="p">:</span> <span class="s2">"peak"</span><span class="p">}</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">PlotDock</span><span class="p">(</span><span class="n">QDockWidget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">""" dock of a plot, the plot is deleted when the dock is closed """</span>
+    <span class="n">closed</span> <span class="o">=</span> <span class="n">pyqtSignal</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">closeEvent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">closeEvent</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">closed</span><span class="o">.</span><span class="n">emit</span><span class="p">()</span>
+
+
+<div class="viewcode-block" id="PlotManager">
+<a class="viewcode-back" href="../../../modules/widgets.html#pywisp.widgets.plotmanager.PlotManager">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">PlotManager</span><span class="p">(</span><span class="n">QWidget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The data points of the experiment as a tree with checkboxes and the plots of the plot area.</span>
+<span class="sd">    A checked data point is shown in the current plot, the plot that was shown or clicked last.</span>
+<span class="sd">    """</span>
+    <span class="c1">#: coordinates of the mouse in a plot</span>
+    <span class="n">coords</span> <span class="o">=</span> <span class="n">pyqtSignal</span><span class="p">(</span><span class="nb">object</span><span class="p">)</span>  <span class="c1"># (x, y) or None</span>
+    <span class="c1">#: the last plot has been closed</span>
+    <span class="n">allPlotsClosed</span> <span class="o">=</span> <span class="n">pyqtSignal</span><span class="p">()</span>
+    <span class="c1">#: an export has ended, `True` if successful</span>
+    <span class="n">exportDone</span> <span class="o">=</span> <span class="n">pyqtSignal</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">plotArea</span><span class="p">,</span> <span class="n">anchorDock</span><span class="p">,</span> <span class="n">settings</span><span class="p">,</span> <span class="n">currentMeasurement</span><span class="p">,</span> <span class="n">dataPointNames</span><span class="p">,</span> <span class="n">plotConfig</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        :param plotArea: main window the plot docks are added to, it holds only them and the anchor dock</span>
+<span class="sd">        :param anchorDock: dock of the plot area the first plot is tabbed with (the animation) or `None`</span>
+<span class="sd">        :param settings: :class:`pywisp.settings.Settings` with the plot colors</span>
+<span class="sd">        :param currentMeasurement: function returning the measurement shown in the gui or `None`</span>
+<span class="sd">        :param dataPointNames: function returning the names of the data points of the experiment</span>
+<span class="sd">        :param plotConfig: function returning the config of new plots</span>
+<span class="sd">        """</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="vm">__class__</span><span class="o">.</span><span class="vm">__name__</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">plotArea</span> <span class="o">=</span> <span class="n">plotArea</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">anchorDock</span> <span class="o">=</span> <span class="n">anchorDock</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_settings</span> <span class="o">=</span> <span class="n">settings</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_currentMeasurement</span> <span class="o">=</span> <span class="n">currentMeasurement</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_dataPointNames</span> <span class="o">=</span> <span class="n">dataPointNames</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_plotConfig</span> <span class="o">=</span> <span class="n">plotConfig</span>
+        <span class="c1"># charts and docks by the object name of the dock, which stays when a plot is renamed</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">plotCharts</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">plotDocks</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_lastBuffers</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">currentPlot</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">exporter</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="c1"># names shown in the data point tree: [(name, [element names])]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_shownDataPoints</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="c1"># parameters shown in the data point tree, like the data points</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_shownParameters</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="c1"># set while the tree is synchronized with the current plot, the changes are not user input</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_syncing</span> <span class="o">=</span> <span class="kc">False</span>
+
+        <span class="c1"># data points, array data points have a child item per element</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dataPointTree</span> <span class="o">=</span> <span class="n">QTreeWidget</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dataPointTree</span><span class="o">.</span><span class="n">setItemDelegate</span><span class="p">(</span><span class="n">TreeWidgetStyledItemDelegate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">dataPointTree</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dataPointTree</span><span class="o">.</span><span class="n">setStyleSheet</span><span class="p">(</span><span class="n">TREE_STYLE_SHEET</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dataPointTree</span><span class="o">.</span><span class="n">setSelectionMode</span><span class="p">(</span><span class="n">QTreeWidget</span><span class="o">.</span><span class="n">SelectionMode</span><span class="o">.</span><span class="n">NoSelection</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dataPointTree</span><span class="o">.</span><span class="n">itemChanged</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_onItemChanged</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dataPointTree</span><span class="o">.</span><span class="n">setContextMenuPolicy</span><span class="p">(</span><span class="n">Qt</span><span class="o">.</span><span class="n">ContextMenuPolicy</span><span class="o">.</span><span class="n">CustomContextMenu</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dataPointTree</span><span class="o">.</span><span class="n">customContextMenuRequested</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span>
+            <span class="k">lambda</span> <span class="n">pos</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_showContextMenu</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">dataPointTree</span><span class="o">.</span><span class="n">itemAt</span><span class="p">(</span><span class="n">pos</span><span class="p">),</span>
+                                              <span class="bp">self</span><span class="o">.</span><span class="n">dataPointTree</span><span class="o">.</span><span class="n">viewport</span><span class="p">()</span><span class="o">.</span><span class="n">mapToGlobal</span><span class="p">(</span><span class="n">pos</span><span class="p">)))</span>
+
+        <span class="c1"># moving window of the current plot, it is often changed during a run, the plot menu has it too</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">movingWindowCheck</span> <span class="o">=</span> <span class="n">QCheckBox</span><span class="p">(</span><span class="s2">"Moving window"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">movingWindowCheck</span><span class="o">.</span><span class="n">toggled</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span>
+            <span class="k">lambda</span> <span class="n">on</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">currentPlot</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotCharts</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">currentPlot</span><span class="p">]</span><span class="o">.</span><span class="n">setEnableMovingWindow</span><span class="p">(</span><span class="n">on</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">movingWindowSize</span> <span class="o">=</span> <span class="n">QSpinBox</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">movingWindowSize</span><span class="o">.</span><span class="n">setRange</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">10000</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">movingWindowSize</span><span class="o">.</span><span class="n">setSuffix</span><span class="p">(</span><span class="s2">" s"</span><span class="p">)</span>
+        <span class="c1"># applied on enter, focus loss or the arrows, not on every typed digit</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">movingWindowSize</span><span class="o">.</span><span class="n">setKeyboardTracking</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">movingWindowSize</span><span class="o">.</span><span class="n">valueChanged</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span>
+            <span class="k">lambda</span> <span class="n">value</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">currentPlot</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotCharts</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">currentPlot</span><span class="p">]</span><span class="o">.</span><span class="n">setMovingWindowWidth</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
+        <span class="n">windowRow</span> <span class="o">=</span> <span class="n">QHBoxLayout</span><span class="p">()</span>
+        <span class="n">windowRow</span><span class="o">.</span><span class="n">setContentsMargins</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+        <span class="n">windowRow</span><span class="o">.</span><span class="n">addWidget</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">movingWindowCheck</span><span class="p">)</span>
+        <span class="n">windowRow</span><span class="o">.</span><span class="n">addStretch</span><span class="p">()</span>
+        <span class="n">windowRow</span><span class="o">.</span><span class="n">addWidget</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">movingWindowSize</span><span class="p">)</span>
+
+        <span class="n">layout</span> <span class="o">=</span> <span class="n">QVBoxLayout</span><span class="p">()</span>
+        <span class="n">layout</span><span class="o">.</span><span class="n">setContentsMargins</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="n">layout</span><span class="o">.</span><span class="n">addWidget</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">dataPointTree</span><span class="p">)</span>
+        <span class="n">layout</span><span class="o">.</span><span class="n">addLayout</span><span class="p">(</span><span class="n">windowRow</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">setLayout</span><span class="p">(</span><span class="n">layout</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_updateHeader</span><span class="p">()</span>
+
+        <span class="c1"># the tab bars of the plot area are created by Qt when docks are tabbed, their mouse events are handled here</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">plotArea</span><span class="o">.</span><span class="n">installEventFilter</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+        <span class="c1"># like JupyterLab, a "+" tab after the last tab of each tab group adds a plot, the tab itself is never shown.</span>
+        <span class="c1"># Docks are the tabs, so these are docks too, placed again whenever the layout of the plot area changes</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">addTabDocks</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_placePending</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="c1"># field that edits the title of a tab in place and the object name of its plot</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_titleEdit</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_titleEditPlot</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="c1"># tab bar with a pressed tab, which may be dragged</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_pressedBar</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="c1"># the pressed tab was released since the last placing, it may have been dragged to another tab group</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_dragEnded</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="c1"># the plots of each tab group at the last placing</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_groupLayout</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="c1"># tab bar and title of the tab pressed with the middle button, closed on release</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_middlePressed</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">placeAddTabs</span><span class="p">()</span>
+
+<div class="viewcode-block" id="PlotManager.updateDataPoints">
+<a class="viewcode-back" href="../../../modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.updateDataPoints">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">updateDataPoints</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dataPointNames</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Shows the given data point names in the data point tree. The elements of array data</span>
+<span class="sd">        points (the element buffers of the shown measurement) are added as children.</span>
+<span class="sd">        The tree is only rebuilt if the names have changed.</span>
+<span class="sd">        :param dataPointNames: list of data point names</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_updateTree</span><span class="p">(</span><span class="n">dataPointNames</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">currentBuffers</span><span class="p">())</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_updateTree</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dataPointNames</span><span class="p">,</span> <span class="n">buffers</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Shows the data points and the plottable parameters of the shown measurement (below the node</span>
+<span class="sd">        "Parameters", one node per module) in the tree, see :meth:`updateDataPoints`.</span>
+<span class="sd">        :param buffers: buffers of the data points and parameters</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">dataPointNames</span><span class="p">:</span>
+            <span class="k">return</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">withElements</span><span class="p">(</span><span class="n">names</span><span class="p">):</span>
+            <span class="k">return</span> <span class="p">[(</span><span class="n">name</span><span class="p">,</span> <span class="p">[</span><span class="n">key</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">buf</span> <span class="ow">in</span> <span class="n">buffers</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+                            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span> <span class="n">ElementBuffer</span><span class="p">)</span> <span class="ow">and</span> <span class="n">buf</span><span class="o">.</span><span class="n">parent</span> <span class="ow">is</span> <span class="n">buffers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">)])</span>
+                    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span><span class="p">]</span>
+
+        <span class="n">measurement</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_currentMeasurement</span><span class="p">()</span>
+        <span class="n">shown</span> <span class="o">=</span> <span class="n">withElements</span><span class="p">(</span><span class="n">dataPointNames</span><span class="p">)</span>
+        <span class="n">parameters</span> <span class="o">=</span> <span class="n">withElements</span><span class="p">(</span><span class="n">name</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="n">measurement</span><span class="o">.</span><span class="n">parameters</span> <span class="k">if</span> <span class="n">measurement</span> <span class="k">else</span> <span class="p">())</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">buffers</span><span class="p">)</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">shown</span><span class="p">,</span> <span class="n">parameters</span><span class="p">)</span> <span class="o">==</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_shownDataPoints</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_shownParameters</span><span class="p">):</span>
+            <span class="k">return</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_shownDataPoints</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_shownParameters</span> <span class="o">=</span> <span class="n">shown</span><span class="p">,</span> <span class="n">parameters</span>
+
+        <span class="c1"># an array data point checked before its elements were known is shown by its elements, the curve of</span>
+        <span class="c1"># the whole array cannot be drawn</span>
+        <span class="k">for</span> <span class="n">chart</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotCharts</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+            <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">elements</span> <span class="ow">in</span> <span class="n">shown</span> <span class="o">+</span> <span class="n">parameters</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">elements</span> <span class="ow">and</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">chart</span><span class="o">.</span><span class="n">plotCurves</span><span class="p">:</span>
+                    <span class="n">chart</span><span class="o">.</span><span class="n">removeCurve</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+                    <span class="k">for</span> <span class="n">element</span> <span class="ow">in</span> <span class="n">elements</span><span class="p">:</span>
+                        <span class="k">if</span> <span class="n">element</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">chart</span><span class="o">.</span><span class="n">plotCurves</span><span class="p">:</span>
+                            <span class="n">chart</span><span class="o">.</span><span class="n">addCurve</span><span class="p">(</span><span class="n">element</span><span class="p">,</span> <span class="n">buffers</span><span class="p">[</span><span class="n">element</span><span class="p">])</span>
+
+        <span class="n">tree</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dataPointTree</span>
+        <span class="n">expanded</span> <span class="o">=</span> <span class="p">{</span><span class="n">item</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_items</span><span class="p">()</span> <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">isExpanded</span><span class="p">()}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_syncing</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="n">tree</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">elements</span> <span class="ow">in</span> <span class="n">shown</span><span class="p">:</span>
+            <span class="n">tree</span><span class="o">.</span><span class="n">addTopLevelItem</span><span class="p">(</span><span class="n">_curveItem</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">elements</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">parameters</span><span class="p">:</span>
+            <span class="n">top</span> <span class="o">=</span> <span class="n">QTreeWidgetItem</span><span class="p">([</span><span class="s2">"Parameters"</span><span class="p">])</span>
+            <span class="n">tree</span><span class="o">.</span><span class="n">addTopLevelItem</span><span class="p">(</span><span class="n">top</span><span class="p">)</span>
+        <span class="n">modules</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">elements</span> <span class="ow">in</span> <span class="n">parameters</span><span class="p">:</span>
+            <span class="n">module</span> <span class="o">=</span> <span class="n">name</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s1">'.'</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">module</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">modules</span><span class="p">:</span>
+                <span class="n">modules</span><span class="p">[</span><span class="n">module</span><span class="p">]</span> <span class="o">=</span> <span class="n">QTreeWidgetItem</span><span class="p">([</span><span class="n">module</span><span class="p">])</span>
+                <span class="n">top</span><span class="o">.</span><span class="n">addChild</span><span class="p">(</span><span class="n">modules</span><span class="p">[</span><span class="n">module</span><span class="p">])</span>
+            <span class="n">modules</span><span class="p">[</span><span class="n">module</span><span class="p">]</span><span class="o">.</span><span class="n">addChild</span><span class="p">(</span><span class="n">_curveItem</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">elements</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_items</span><span class="p">():</span>
+            <span class="n">item</span><span class="o">.</span><span class="n">setExpanded</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span> <span class="ow">in</span> <span class="n">expanded</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_syncing</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_syncTree</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_items</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" all items of the tree """</span>
+        <span class="n">iterator</span> <span class="o">=</span> <span class="n">QTreeWidgetItemIterator</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">dataPointTree</span><span class="p">)</span>
+        <span class="k">while</span> <span class="n">iterator</span><span class="o">.</span><span class="n">value</span><span class="p">():</span>
+            <span class="k">yield</span> <span class="n">iterator</span><span class="o">.</span><span class="n">value</span><span class="p">()</span>
+            <span class="n">iterator</span> <span class="o">+=</span> <span class="mi">1</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_leafItems</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" the items of the tree that stand for a curve: data points, parameters and the elements of arrays """</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">item</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_items</span><span class="p">()</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">item</span><span class="o">.</span><span class="n">childCount</span><span class="p">()]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_syncTree</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" checks the data points shown in the current plot and shows their colors """</span>
+        <span class="n">chart</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotCharts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">currentPlot</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_syncing</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_leafItems</span><span class="p">():</span>
+            <span class="n">name</span> <span class="o">=</span> <span class="n">item</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+            <span class="n">shown</span> <span class="o">=</span> <span class="n">chart</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">chart</span><span class="o">.</span><span class="n">plotCurves</span>
+            <span class="n">item</span><span class="o">.</span><span class="n">setCheckState</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">Qt</span><span class="o">.</span><span class="n">CheckState</span><span class="o">.</span><span class="n">Checked</span> <span class="k">if</span> <span class="n">shown</span> <span class="k">else</span> <span class="n">Qt</span><span class="o">.</span><span class="n">CheckState</span><span class="o">.</span><span class="n">Unchecked</span><span class="p">)</span>
+            <span class="n">item</span><span class="o">.</span><span class="n">setIcon</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">_colorIcon</span><span class="p">(</span><span class="n">chart</span><span class="o">.</span><span class="n">curveColor</span><span class="p">(</span><span class="n">name</span><span class="p">))</span> <span class="k">if</span> <span class="n">shown</span> <span class="k">else</span> <span class="n">QIcon</span><span class="p">())</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_syncing</span> <span class="o">=</span> <span class="kc">False</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_onItemChanged</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">item</span><span class="p">,</span> <span class="n">column</span><span class="p">):</span>
+        <span class="c1"># a data point with elements is checked through them</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_syncing</span> <span class="ow">or</span> <span class="n">item</span><span class="o">.</span><span class="n">childCount</span><span class="p">():</span>
+            <span class="k">return</span>
+        <span class="n">name</span> <span class="o">=</span> <span class="n">item</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+        <span class="n">checked</span> <span class="o">=</span> <span class="n">item</span><span class="o">.</span><span class="n">checkState</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span> <span class="o">==</span> <span class="n">Qt</span><span class="o">.</span><span class="n">CheckState</span><span class="o">.</span><span class="n">Checked</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">currentPlot</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">checked</span><span class="p">:</span>
+                <span class="k">return</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">addPlot</span><span class="p">()</span>
+        <span class="n">chart</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotCharts</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">currentPlot</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">checked</span> <span class="ow">and</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">chart</span><span class="o">.</span><span class="n">plotCurves</span><span class="p">:</span>
+            <span class="c1"># elements of an array data point may not have arrived yet, the curve gets their data later</span>
+            <span class="n">chart</span><span class="o">.</span><span class="n">addCurve</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">currentBuffers</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">DataPointBuffer</span><span class="p">()))</span>
+        <span class="k">elif</span> <span class="ow">not</span> <span class="n">checked</span> <span class="ow">and</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">chart</span><span class="o">.</span><span class="n">plotCurves</span><span class="p">:</span>
+            <span class="n">chart</span><span class="o">.</span><span class="n">removeCurve</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_syncTree</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_contextMenu</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">item</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" menu to change color, interpolation, downsampling and y axis of the curve of the item in the current plot """</span>
+        <span class="n">name</span> <span class="o">=</span> <span class="n">item</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+        <span class="n">chart</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotCharts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">currentPlot</span><span class="p">)</span>
+        <span class="n">shown</span> <span class="o">=</span> <span class="n">chart</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">chart</span><span class="o">.</span><span class="n">plotCurves</span>
+        <span class="n">menu</span> <span class="o">=</span> <span class="n">QMenu</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+        <span class="n">actColor</span> <span class="o">=</span> <span class="n">menu</span><span class="o">.</span><span class="n">addAction</span><span class="p">(</span><span class="s2">"&amp;Color ..."</span><span class="p">)</span>
+        <span class="n">actColor</span><span class="o">.</span><span class="n">setEnabled</span><span class="p">(</span><span class="n">shown</span><span class="p">)</span>
+        <span class="n">actColor</span><span class="o">.</span><span class="n">triggered</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_chooseColor</span><span class="p">(</span><span class="n">chart</span><span class="p">,</span> <span class="n">name</span><span class="p">))</span>
+        <span class="n">interpolationMenu</span> <span class="o">=</span> <span class="n">menu</span><span class="o">.</span><span class="n">addMenu</span><span class="p">(</span><span class="s2">"&amp;Interpolation"</span><span class="p">)</span>
+        <span class="n">interpolationMenu</span><span class="o">.</span><span class="n">setEnabled</span><span class="p">(</span><span class="n">shown</span><span class="p">)</span>
+        <span class="n">group</span> <span class="o">=</span> <span class="n">QActionGroup</span><span class="p">(</span><span class="n">interpolationMenu</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">mode</span> <span class="ow">in</span> <span class="n">INTERPOLATIONS</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">act</span> <span class="o">=</span> <span class="n">interpolationMenu</span><span class="o">.</span><span class="n">addAction</span><span class="p">(</span><span class="n">label</span><span class="p">)</span>
+            <span class="n">act</span><span class="o">.</span><span class="n">setCheckable</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+            <span class="n">act</span><span class="o">.</span><span class="n">setChecked</span><span class="p">(</span><span class="n">shown</span> <span class="ow">and</span> <span class="n">chart</span><span class="o">.</span><span class="n">curveStepMode</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="o">==</span> <span class="n">mode</span><span class="p">)</span>
+            <span class="n">act</span><span class="o">.</span><span class="n">triggered</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="k">lambda</span> <span class="n">_</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="n">mode</span><span class="p">:</span> <span class="n">chart</span><span class="o">.</span><span class="n">setCurveStepMode</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">mode</span><span class="p">))</span>
+            <span class="n">group</span><span class="o">.</span><span class="n">addAction</span><span class="p">(</span><span class="n">act</span><span class="p">)</span>
+        <span class="n">downsamplingMenu</span> <span class="o">=</span> <span class="n">menu</span><span class="o">.</span><span class="n">addMenu</span><span class="p">(</span><span class="s2">"&amp;Downsampling"</span><span class="p">)</span>
+        <span class="n">downsamplingMenu</span><span class="o">.</span><span class="n">setEnabled</span><span class="p">(</span><span class="n">shown</span><span class="p">)</span>
+        <span class="n">group</span> <span class="o">=</span> <span class="n">QActionGroup</span><span class="p">(</span><span class="n">downsamplingMenu</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">method</span> <span class="ow">in</span> <span class="n">DOWNSAMPLINGS</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">act</span> <span class="o">=</span> <span class="n">downsamplingMenu</span><span class="o">.</span><span class="n">addAction</span><span class="p">(</span><span class="n">label</span><span class="p">)</span>
+            <span class="n">act</span><span class="o">.</span><span class="n">setCheckable</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+            <span class="n">act</span><span class="o">.</span><span class="n">setChecked</span><span class="p">(</span><span class="n">shown</span> <span class="ow">and</span> <span class="n">chart</span><span class="o">.</span><span class="n">curveDownsampling</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="o">==</span> <span class="n">method</span><span class="p">)</span>
+            <span class="n">act</span><span class="o">.</span><span class="n">triggered</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="k">lambda</span> <span class="n">_</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">:</span> <span class="n">chart</span><span class="o">.</span><span class="n">setCurveDownsampling</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">method</span><span class="p">))</span>
+            <span class="n">group</span><span class="o">.</span><span class="n">addAction</span><span class="p">(</span><span class="n">act</span><span class="p">)</span>
+        <span class="n">actAxis</span> <span class="o">=</span> <span class="n">menu</span><span class="o">.</span><span class="n">addAction</span><span class="p">(</span><span class="s2">"Own &amp;Y axis"</span><span class="p">)</span>
+        <span class="n">actAxis</span><span class="o">.</span><span class="n">setCheckable</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">actAxis</span><span class="o">.</span><span class="n">setEnabled</span><span class="p">(</span><span class="n">shown</span><span class="p">)</span>
+        <span class="n">actAxis</span><span class="o">.</span><span class="n">setChecked</span><span class="p">(</span><span class="n">shown</span> <span class="ow">and</span> <span class="n">chart</span><span class="o">.</span><span class="n">hasOwnAxis</span><span class="p">(</span><span class="n">name</span><span class="p">))</span>
+        <span class="n">actAxis</span><span class="o">.</span><span class="n">toggled</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="k">lambda</span> <span class="n">on</span><span class="p">:</span> <span class="n">chart</span><span class="o">.</span><span class="n">setOwnAxis</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">on</span><span class="p">))</span>
+        <span class="n">actScale</span> <span class="o">=</span> <span class="n">menu</span><span class="o">.</span><span class="n">addAction</span><span class="p">(</span><span class="s2">"&amp;Scale ..."</span><span class="p">)</span>
+        <span class="n">actScale</span><span class="o">.</span><span class="n">setEnabled</span><span class="p">(</span><span class="n">shown</span><span class="p">)</span>
+        <span class="n">actScale</span><span class="o">.</span><span class="n">triggered</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_chooseScale</span><span class="p">(</span><span class="n">chart</span><span class="p">,</span> <span class="n">name</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">menu</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_showContextMenu</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">item</span><span class="p">,</span> <span class="n">globalPos</span><span class="p">):</span>
+        <span class="c1"># a data point with elements has no curve of its own</span>
+        <span class="k">if</span> <span class="n">item</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">item</span><span class="o">.</span><span class="n">childCount</span><span class="p">():</span>
+            <span class="k">return</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_contextMenu</span><span class="p">(</span><span class="n">item</span><span class="p">)</span><span class="o">.</span><span class="n">exec</span><span class="p">(</span><span class="n">globalPos</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_chooseColor</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chart</span><span class="p">,</span> <span class="n">name</span><span class="p">):</span>
+        <span class="n">color</span> <span class="o">=</span> <span class="n">QColorDialog</span><span class="o">.</span><span class="n">getColor</span><span class="p">(</span><span class="n">chart</span><span class="o">.</span><span class="n">curveColor</span><span class="p">(</span><span class="n">name</span><span class="p">),</span> <span class="bp">self</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"Color of '</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">'"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">color</span><span class="o">.</span><span class="n">isValid</span><span class="p">():</span>
+            <span class="n">chart</span><span class="o">.</span><span class="n">setCurveColor</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">color</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_syncTree</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_chooseScale</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chart</span><span class="p">,</span> <span class="n">name</span><span class="p">):</span>
+        <span class="n">scale</span><span class="p">,</span> <span class="n">ok</span> <span class="o">=</span> <span class="n">QInputDialog</span><span class="o">.</span><span class="n">getDouble</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"Scale of '</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">'"</span><span class="p">,</span> <span class="s2">"Factor:"</span><span class="p">,</span> <span class="n">chart</span><span class="o">.</span><span class="n">curveScale</span><span class="p">(</span><span class="n">name</span><span class="p">),</span>
+                                           <span class="o">-</span><span class="mf">1e12</span><span class="p">,</span> <span class="mf">1e12</span><span class="p">,</span> <span class="mi">6</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">ok</span><span class="p">:</span>
+            <span class="n">chart</span><span class="o">.</span><span class="n">setCurveScale</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">scale</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_syncTree</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_updateHeader</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">title</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotDocks</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">currentPlot</span><span class="p">]</span><span class="o">.</span><span class="n">windowTitle</span><span class="p">()</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">currentPlot</span> <span class="k">else</span> <span class="s2">"no plot"</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dataPointTree</span><span class="o">.</span><span class="n">setHeaderLabels</span><span class="p">([</span><span class="sa">f</span><span class="s2">"Shown in: </span><span class="si">{</span><span class="n">title</span><span class="si">}</span><span class="s2">"</span><span class="p">])</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_syncMovingWindow</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_syncMovingWindow</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" shows the moving window of the current plot """</span>
+        <span class="n">chart</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotCharts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">currentPlot</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">widget</span> <span class="ow">in</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">movingWindowCheck</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">movingWindowSize</span><span class="p">):</span>
+            <span class="n">widget</span><span class="o">.</span><span class="n">setEnabled</span><span class="p">(</span><span class="n">chart</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="n">widget</span><span class="o">.</span><span class="n">blockSignals</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">chart</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">movingWindowCheck</span><span class="o">.</span><span class="n">setChecked</span><span class="p">(</span><span class="n">chart</span><span class="o">.</span><span class="n">movingWindowEnable</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">movingWindowSize</span><span class="o">.</span><span class="n">setValue</span><span class="p">(</span><span class="n">chart</span><span class="o">.</span><span class="n">movingWindowWidth</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">movingWindowSize</span><span class="o">.</span><span class="n">setEnabled</span><span class="p">(</span><span class="n">chart</span><span class="o">.</span><span class="n">movingWindowEnable</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">widget</span> <span class="ow">in</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">movingWindowCheck</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">movingWindowSize</span><span class="p">):</span>
+            <span class="n">widget</span><span class="o">.</span><span class="n">blockSignals</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+
+<div class="viewcode-block" id="PlotManager.setCurrentPlot">
+<a class="viewcode-back" href="../../../modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.setCurrentPlot">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setCurrentPlot</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" makes the plot with the given object name the one the checked data points are shown in """</span>
+        <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">currentPlot</span> <span class="ow">or</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotCharts</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">currentPlot</span> <span class="o">=</span> <span class="n">name</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_updateHeader</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_syncTree</span><span class="p">()</span></div>
+
+
+<div class="viewcode-block" id="PlotManager.addPlot">
+<a class="viewcode-back" href="../../../modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.addPlot">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">addPlot</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">nextTo</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Adds an empty plot to the plot area, as a tab next to the given dock, otherwise at its saved place or</span>
+<span class="sd">        next to the current plot, and makes it the current plot</span>
+<span class="sd">        :return: object name of the plot</span>
+<span class="sd">        """</span>
+        <span class="n">index</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">while</span> <span class="sa">f</span><span class="s2">"plot_</span><span class="si">{</span><span class="n">index</span><span class="si">:</span><span class="s2">03d</span><span class="si">}</span><span class="s2">"</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotDocks</span><span class="p">:</span>
+            <span class="n">index</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="n">name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"plot_</span><span class="si">{</span><span class="n">index</span><span class="si">:</span><span class="s2">03d</span><span class="si">}</span><span class="s2">"</span>
+
+        <span class="n">chart</span> <span class="o">=</span> <span class="n">PlotChart</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_plotConfig</span><span class="p">())</span>
+        <span class="n">chart</span><span class="o">.</span><span class="n">coords</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">coords</span><span class="p">)</span>
+        <span class="n">chart</span><span class="o">.</span><span class="n">scene</span><span class="p">()</span><span class="o">.</span><span class="n">sigMouseClicked</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="k">lambda</span> <span class="n">_</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">setCurrentPlot</span><span class="p">(</span><span class="n">name</span><span class="p">))</span>
+        <span class="n">dock</span> <span class="o">=</span> <span class="n">PlotDock</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotArea</span><span class="p">)</span>
+        <span class="n">dock</span><span class="o">.</span><span class="n">setObjectName</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+        <span class="c1"># not floatable, plots stay in the plot area</span>
+        <span class="n">dock</span><span class="o">.</span><span class="n">setFeatures</span><span class="p">(</span><span class="n">QDockWidget</span><span class="o">.</span><span class="n">DockWidgetFeature</span><span class="o">.</span><span class="n">DockWidgetClosable</span>
+                         <span class="o">|</span> <span class="n">QDockWidget</span><span class="o">.</span><span class="n">DockWidgetFeature</span><span class="o">.</span><span class="n">DockWidgetMovable</span><span class="p">)</span>
+        <span class="c1"># dragged by its tab only, like in JupyterLab, the title bar would drag the whole tab group into a window</span>
+        <span class="n">dock</span><span class="o">.</span><span class="n">setTitleBarWidget</span><span class="p">(</span><span class="n">QWidget</span><span class="p">())</span>
+        <span class="n">dock</span><span class="o">.</span><span class="n">setWidget</span><span class="p">(</span><span class="n">chart</span><span class="p">)</span>
+        <span class="n">dock</span><span class="o">.</span><span class="n">closed</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_removePlot</span><span class="p">(</span><span class="n">name</span><span class="p">))</span>
+        <span class="n">dock</span><span class="o">.</span><span class="n">visibilityChanged</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="k">lambda</span> <span class="n">visible</span><span class="p">:</span> <span class="n">visible</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">setCurrentPlot</span><span class="p">(</span><span class="n">name</span><span class="p">))</span>
+        <span class="c1"># catch up on the updates skipped while the plot was hidden</span>
+        <span class="n">dock</span><span class="o">.</span><span class="n">visibilityChanged</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="k">lambda</span> <span class="n">visible</span><span class="p">:</span> <span class="n">visible</span> <span class="ow">and</span> <span class="n">chart</span><span class="o">.</span><span class="n">updateCurves</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_lastBuffers</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">plotCharts</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">chart</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">plotDocks</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">dock</span>
+        <span class="n">chart</span><span class="o">.</span><span class="n">movingWindowChanged</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">name</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">currentPlot</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_syncMovingWindow</span><span class="p">())</span>
+
+        <span class="k">if</span> <span class="n">nextTo</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">plotArea</span><span class="o">.</span><span class="n">tabifyDockWidget</span><span class="p">(</span><span class="n">nextTo</span><span class="p">,</span> <span class="n">dock</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotArea</span><span class="o">.</span><span class="n">restoreDockWidget</span><span class="p">(</span><span class="n">dock</span><span class="p">):</span>
+            <span class="c1"># next to the current plot, the animation or the "+" of the empty plot area</span>
+            <span class="n">target</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotDocks</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">currentPlot</span><span class="p">)</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">anchorDock</span> \
+                <span class="ow">or</span> <span class="nb">next</span><span class="p">(</span><span class="nb">filter</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_inLayout</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">addTabDocks</span><span class="p">),</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">target</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">plotArea</span><span class="o">.</span><span class="n">addDockWidget</span><span class="p">(</span><span class="n">Qt</span><span class="o">.</span><span class="n">DockWidgetArea</span><span class="o">.</span><span class="n">LeftDockWidgetArea</span><span class="p">,</span> <span class="n">dock</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">plotArea</span><span class="o">.</span><span class="n">tabifyDockWidget</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">dock</span><span class="p">)</span>
+        <span class="n">dock</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+        <span class="n">dock</span><span class="o">.</span><span class="n">raise_</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">setCurrentPlot</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_schedulePlacing</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">name</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_contentDocks</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" the docks of the plot area besides the "+" tabs """</span>
+        <span class="k">return</span> <span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">anchorDock</span><span class="p">]</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">anchorDock</span> <span class="k">else</span> <span class="p">[])</span> <span class="o">+</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">plotDocks</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_inLayout</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dock</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotArea</span><span class="o">.</span><span class="n">dockWidgetArea</span><span class="p">(</span><span class="n">dock</span><span class="p">)</span> <span class="o">!=</span> <span class="n">Qt</span><span class="o">.</span><span class="n">DockWidgetArea</span><span class="o">.</span><span class="n">NoDockWidgetArea</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_dockByTitle</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">title</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">next</span><span class="p">((</span><span class="n">dock</span> <span class="k">for</span> <span class="n">dock</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_contentDocks</span><span class="p">()</span> <span class="k">if</span> <span class="n">dock</span><span class="o">.</span><span class="n">windowTitle</span><span class="p">()</span> <span class="o">==</span> <span class="n">title</span><span class="p">),</span> <span class="kc">None</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_plotByTitle</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">title</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" object name of the plot with the given title or `None` """</span>
+        <span class="k">return</span> <span class="nb">next</span><span class="p">((</span><span class="n">name</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">dock</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotDocks</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">dock</span><span class="o">.</span><span class="n">windowTitle</span><span class="p">()</span> <span class="o">==</span> <span class="n">title</span><span class="p">),</span> <span class="kc">None</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_newAddTab</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">dock</span> <span class="o">=</span> <span class="n">QDockWidget</span><span class="p">(</span><span class="n">ADD_TAB</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotArea</span><span class="p">)</span>
+        <span class="c1"># the first keeps the name of older versions</span>
+        <span class="n">dock</span><span class="o">.</span><span class="n">setObjectName</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ADD_TAB</span><span class="si">}{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">addTabDocks</span><span class="p">)</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">''</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">dock</span><span class="o">.</span><span class="n">setFeatures</span><span class="p">(</span><span class="n">QDockWidget</span><span class="o">.</span><span class="n">DockWidgetFeature</span><span class="o">.</span><span class="n">NoDockWidgetFeatures</span><span class="p">)</span>
+        <span class="n">dock</span><span class="o">.</span><span class="n">setTitleBarWidget</span><span class="p">(</span><span class="n">QWidget</span><span class="p">())</span>
+        <span class="c1"># only shown in the empty plot area</span>
+        <span class="n">button</span> <span class="o">=</span> <span class="n">QPushButton</span><span class="p">(</span><span class="s2">"Add plot"</span><span class="p">)</span>
+        <span class="c1"># the new plot goes into the tab group of this "+"</span>
+        <span class="n">button</span><span class="o">.</span><span class="n">clicked</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">addPlot</span><span class="p">(</span><span class="n">dock</span><span class="p">))</span>
+        <span class="n">page</span> <span class="o">=</span> <span class="n">QWidget</span><span class="p">()</span>
+        <span class="n">QVBoxLayout</span><span class="p">(</span><span class="n">page</span><span class="p">)</span><span class="o">.</span><span class="n">addWidget</span><span class="p">(</span><span class="n">button</span><span class="p">,</span> <span class="n">alignment</span><span class="o">=</span><span class="n">Qt</span><span class="o">.</span><span class="n">AlignmentFlag</span><span class="o">.</span><span class="n">AlignCenter</span><span class="p">)</span>
+        <span class="n">dock</span><span class="o">.</span><span class="n">setWidget</span><span class="p">(</span><span class="n">page</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">addTabDocks</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">dock</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">dock</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_tabAfter</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dock</span><span class="p">,</span> <span class="n">tab</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" moves the "+" tab after the given dock, the shown tab stays """</span>
+        <span class="n">group</span> <span class="o">=</span> <span class="p">[</span><span class="n">dock</span><span class="p">]</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotArea</span><span class="o">.</span><span class="n">tabifiedDockWidgets</span><span class="p">(</span><span class="n">dock</span><span class="p">)</span>
+        <span class="n">shown</span> <span class="o">=</span> <span class="n">group</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">group</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="nb">next</span><span class="p">(</span>
+            <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_dockByTitle</span><span class="p">(</span><span class="n">bar</span><span class="o">.</span><span class="n">tabText</span><span class="p">(</span><span class="n">bar</span><span class="o">.</span><span class="n">currentIndex</span><span class="p">()))</span> <span class="k">for</span> <span class="n">bar</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tabBars</span><span class="p">(</span><span class="n">group</span><span class="p">)),</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="c1"># Qt 6.12 ignores tabbing a dock that is in the layout already, e.g. to move it to the end of its group</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">plotArea</span><span class="o">.</span><span class="n">removeDockWidget</span><span class="p">(</span><span class="n">tab</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">plotArea</span><span class="o">.</span><span class="n">tabifyDockWidget</span><span class="p">(</span><span class="n">dock</span><span class="p">,</span> <span class="n">tab</span><span class="p">)</span>
+        <span class="n">tab</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">shown</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">shown</span><span class="o">.</span><span class="n">raise_</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_tabBars</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">group</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" the tab bars showing the given docks, Qt keeps the bars of dissolved tab groups """</span>
+        <span class="n">titles</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">windowTitle</span><span class="p">()</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">group</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">bar</span> <span class="k">for</span> <span class="n">bar</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotArea</span><span class="o">.</span><span class="n">findChildren</span><span class="p">(</span><span class="n">QTabBar</span><span class="p">)</span>
+                <span class="k">if</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">bar</span><span class="o">.</span><span class="n">tabText</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">bar</span><span class="o">.</span><span class="n">count</span><span class="p">()))</span> <span class="o">==</span> <span class="n">titles</span><span class="p">]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_schedulePlacing</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_placePending</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_placePending</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="n">QTimer</span><span class="o">.</span><span class="n">singleShot</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">placeAddTabs</span><span class="p">)</span>
+
+<div class="viewcode-block" id="PlotManager.placeAddTabs">
+<a class="viewcode-back" href="../../../modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.placeAddTabs">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">placeAddTabs</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Keeps one "+" tab at the end of each tab group of the plot area, or a single "+" dock if the area is empty.</span>
+<span class="sd">        Removes the close buttons Qt gives the "+" and the animation tabs.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_placePending</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="n">area</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotArea</span>
+        <span class="c1"># QTabBar keeps the index of a pressed tab, which may be dragged, and a tab dragged out of its bar floats until</span>
+        <span class="c1"># it is dropped. Changing the layout meanwhile crashes Qt, the release places the tabs</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pressedBar</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">QGuiApplication</span><span class="o">.</span><span class="n">mouseButtons</span><span class="p">()</span> <span class="o">&amp;</span> <span class="n">Qt</span><span class="o">.</span><span class="n">MouseButton</span><span class="o">.</span><span class="n">LeftButton</span><span class="p">:</span>
+                <span class="c1"># retried, the release may not reach the pressed bar</span>
+                <span class="n">QTimer</span><span class="o">.</span><span class="n">singleShot</span><span class="p">(</span><span class="n">PLACE_RETRY_MS</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_schedulePlacing</span><span class="p">)</span>
+                <span class="k">return</span>
+            <span class="c1"># the release went to another widget, e.g. while Qt dragged the tab out (seen on some platforms)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_pressedBar</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_dragEnded</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="c1"># plots never stay a window of their own, e.g. a tab dropped outside of the plot area goes back</span>
+        <span class="k">for</span> <span class="n">dock</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_contentDocks</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">dock</span><span class="o">.</span><span class="n">isFloating</span><span class="p">():</span>
+                <span class="n">dock</span><span class="o">.</span><span class="n">setFloating</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+        <span class="n">groups</span><span class="p">,</span> <span class="n">seen</span> <span class="o">=</span> <span class="p">[],</span> <span class="nb">set</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">dock</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_contentDocks</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">dock</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">:</span>
+                <span class="n">group</span> <span class="o">=</span> <span class="p">[</span><span class="n">dock</span><span class="p">]</span> <span class="o">+</span> <span class="n">area</span><span class="o">.</span><span class="n">tabifiedDockWidgets</span><span class="p">(</span><span class="n">dock</span><span class="p">)</span>
+                <span class="n">seen</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">group</span><span class="p">)</span>
+                <span class="n">groups</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">group</span><span class="p">)</span>
+        <span class="n">free</span><span class="p">,</span> <span class="n">missing</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">addTabDocks</span><span class="p">),</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">groups</span><span class="p">:</span>
+            <span class="n">tab</span> <span class="o">=</span> <span class="nb">next</span><span class="p">((</span><span class="n">tab</span> <span class="k">for</span> <span class="n">tab</span> <span class="ow">in</span> <span class="n">group</span> <span class="k">if</span> <span class="n">tab</span> <span class="ow">in</span> <span class="n">free</span><span class="p">),</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">tab</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">missing</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">group</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">free</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">tab</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">missing</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_tabAfter</span><span class="p">(</span><span class="n">group</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">free</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span> <span class="k">if</span> <span class="n">free</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_newAddTab</span><span class="p">())</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">groups</span><span class="p">:</span>
+            <span class="n">lone</span> <span class="o">=</span> <span class="n">free</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span> <span class="k">if</span> <span class="n">free</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_newAddTab</span><span class="p">()</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_inLayout</span><span class="p">(</span><span class="n">lone</span><span class="p">):</span>
+                <span class="n">area</span><span class="o">.</span><span class="n">addDockWidget</span><span class="p">(</span><span class="n">Qt</span><span class="o">.</span><span class="n">DockWidgetArea</span><span class="o">.</span><span class="n">LeftDockWidgetArea</span><span class="p">,</span> <span class="n">lone</span><span class="p">)</span>
+                <span class="n">lone</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+        <span class="c1"># e.g. of the tab groups of a restored view whose plots do not exist, or a second one in a group</span>
+        <span class="k">for</span> <span class="n">tab</span> <span class="ow">in</span> <span class="n">free</span><span class="p">:</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_inLayout</span><span class="p">(</span><span class="n">tab</span><span class="p">):</span>
+                <span class="n">area</span><span class="o">.</span><span class="n">removeDockWidget</span><span class="p">(</span><span class="n">tab</span><span class="p">)</span>
+        <span class="n">layout</span> <span class="o">=</span> <span class="p">{</span><span class="nb">frozenset</span><span class="p">(</span><span class="n">dock</span> <span class="k">for</span> <span class="n">dock</span> <span class="ow">in</span> <span class="n">group</span> <span class="k">if</span> <span class="n">dock</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">addTabDocks</span><span class="p">)</span> <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">groups</span><span class="p">}</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dragEnded</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_groupLayout</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">layout</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_groupLayout</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">groups</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="c1"># Qt gives a tab dropped beside the others the smallest size, all tab groups get the same room instead</span>
+            <span class="n">size</span> <span class="o">=</span> <span class="n">area</span><span class="o">.</span><span class="n">width</span><span class="p">()</span> <span class="o">+</span> <span class="n">area</span><span class="o">.</span><span class="n">height</span><span class="p">()</span>
+            <span class="k">for</span> <span class="n">orientation</span> <span class="ow">in</span> <span class="p">(</span><span class="n">Qt</span><span class="o">.</span><span class="n">Orientation</span><span class="o">.</span><span class="n">Horizontal</span><span class="p">,</span> <span class="n">Qt</span><span class="o">.</span><span class="n">Orientation</span><span class="o">.</span><span class="n">Vertical</span><span class="p">):</span>
+                <span class="n">area</span><span class="o">.</span><span class="n">resizeDocks</span><span class="p">([</span><span class="n">group</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">groups</span><span class="p">],</span> <span class="p">[</span><span class="n">size</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">groups</span><span class="p">),</span> <span class="n">orientation</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_groupLayout</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dragEnded</span> <span class="o">=</span> <span class="n">layout</span><span class="p">,</span> <span class="kc">False</span>
+
+        <span class="k">for</span> <span class="n">bar</span> <span class="ow">in</span> <span class="n">area</span><span class="o">.</span><span class="n">findChildren</span><span class="p">(</span><span class="n">QTabBar</span><span class="p">):</span>
+            <span class="c1"># connected here, connections made when Qt created a bar were found lost after it reused the bar</span>
+            <span class="k">for</span> <span class="n">signal</span><span class="p">,</span> <span class="n">slot</span> <span class="ow">in</span> <span class="p">((</span><span class="n">bar</span><span class="o">.</span><span class="n">tabCloseRequested</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_onTabCloseRequested</span><span class="p">),</span> <span class="p">(</span><span class="n">bar</span><span class="o">.</span><span class="n">tabMoved</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_onTabMoved</span><span class="p">)):</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="n">signal</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">slot</span><span class="p">,</span> <span class="n">Qt</span><span class="o">.</span><span class="n">ConnectionType</span><span class="o">.</span><span class="n">UniqueConnection</span><span class="p">)</span>
+                <span class="k">except</span> <span class="ne">TypeError</span><span class="p">:</span>
+                    <span class="k">pass</span>  <span class="c1"># connected already</span>
+            <span class="n">titles</span> <span class="o">=</span> <span class="p">[</span><span class="n">bar</span><span class="o">.</span><span class="n">tabText</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">bar</span><span class="o">.</span><span class="n">count</span><span class="p">())]</span>
+            <span class="n">real</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="nb">filter</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="nb">map</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_dockByTitle</span><span class="p">,</span> <span class="n">titles</span><span class="p">)),</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="n">group</span> <span class="o">=</span> <span class="p">[</span><span class="n">real</span><span class="p">]</span> <span class="o">+</span> <span class="n">area</span><span class="o">.</span><span class="n">tabifiedDockWidgets</span><span class="p">(</span><span class="n">real</span><span class="p">)</span> <span class="k">if</span> <span class="n">real</span> <span class="k">else</span> <span class="p">[]</span>
+            <span class="n">tab</span> <span class="o">=</span> <span class="nb">next</span><span class="p">((</span><span class="n">tab</span> <span class="k">for</span> <span class="n">tab</span> <span class="ow">in</span> <span class="n">group</span> <span class="k">if</span> <span class="n">tab</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">addTabDocks</span><span class="p">),</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">tab</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">bar</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tabBars</span><span class="p">(</span><span class="n">group</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">titles</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="n">ADD_TAB</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_tabAfter</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_dockByTitle</span><span class="p">(</span><span class="n">titles</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]),</span> <span class="n">tab</span><span class="p">)</span>
+                <span class="k">elif</span> <span class="n">bar</span><span class="o">.</span><span class="n">tabText</span><span class="p">(</span><span class="n">bar</span><span class="o">.</span><span class="n">currentIndex</span><span class="p">())</span> <span class="o">==</span> <span class="n">ADD_TAB</span><span class="p">:</span>
+                    <span class="c1"># Qt shows the tab tabbed last, or a neighbor of a closed one</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_tabInsteadOf</span><span class="p">(</span><span class="n">tab</span><span class="p">)</span><span class="o">.</span><span class="n">raise_</span><span class="p">()</span>
+            <span class="c1"># Qt relabels tabs when it reorders them, the close buttons stay where they were</span>
+            <span class="n">sides</span> <span class="o">=</span> <span class="p">(</span><span class="n">QTabBar</span><span class="o">.</span><span class="n">ButtonPosition</span><span class="o">.</span><span class="n">LeftSide</span><span class="p">,</span> <span class="n">QTabBar</span><span class="o">.</span><span class="n">ButtonPosition</span><span class="o">.</span><span class="n">RightSide</span><span class="p">)</span>
+            <span class="n">closable</span> <span class="o">=</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_plotByTitle</span><span class="p">(</span><span class="n">title</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">for</span> <span class="n">title</span> <span class="ow">in</span> <span class="n">titles</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">bar</span><span class="o">.</span><span class="n">tabsClosable</span><span class="p">()</span> <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span><span class="n">c</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">bar</span><span class="o">.</span><span class="n">tabButton</span><span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">s</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">sides</span><span class="p">)</span>
+                                          <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">closable</span><span class="p">)):</span>
+                <span class="c1"># gives each tab a close button again</span>
+                <span class="n">bar</span><span class="o">.</span><span class="n">setTabsClosable</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+                <span class="n">bar</span><span class="o">.</span><span class="n">setTabsClosable</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">closable</span><span class="p">)</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">c</span><span class="p">]:</span>
+                <span class="k">for</span> <span class="n">side</span> <span class="ow">in</span> <span class="n">sides</span><span class="p">:</span>
+                    <span class="n">button</span> <span class="o">=</span> <span class="n">bar</span><span class="o">.</span><span class="n">tabButton</span><span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">side</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="n">button</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="n">bar</span><span class="o">.</span><span class="n">setTabButton</span><span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">side</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                        <span class="n">button</span><span class="o">.</span><span class="n">deleteLater</span><span class="p">()</span></div>
+
+
+<div class="viewcode-block" id="PlotManager.tabPlots">
+<a class="viewcode-back" href="../../../modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.tabPlots">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">tabPlots</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" shows the plots as tabs next to the anchor dock, e.g. in the standard view, which has no plots """</span>
+        <span class="c1"># without an animation the standard view has the "+" of the empty plot area</span>
+        <span class="n">anchor</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">anchorDock</span> <span class="ow">or</span> <span class="nb">next</span><span class="p">(</span><span class="nb">filter</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_inLayout</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">addTabDocks</span><span class="p">),</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">dock</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotDocks</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">anchor</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">plotArea</span><span class="o">.</span><span class="n">addDockWidget</span><span class="p">(</span><span class="n">Qt</span><span class="o">.</span><span class="n">DockWidgetArea</span><span class="o">.</span><span class="n">LeftDockWidgetArea</span><span class="p">,</span> <span class="n">dock</span><span class="p">)</span>
+                <span class="n">anchor</span> <span class="o">=</span> <span class="n">dock</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="c1"># like _tabAfter, Qt 6.12 does not move a dock that is in the layout</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">plotArea</span><span class="o">.</span><span class="n">removeDockWidget</span><span class="p">(</span><span class="n">dock</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">plotArea</span><span class="o">.</span><span class="n">tabifyDockWidget</span><span class="p">(</span><span class="n">anchor</span><span class="p">,</span> <span class="n">dock</span><span class="p">)</span>
+            <span class="n">dock</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">currentPlot</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">plotDocks</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">currentPlot</span><span class="p">]</span><span class="o">.</span><span class="n">raise_</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_schedulePlacing</span><span class="p">()</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_tabInsteadOf</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tab</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" the tab to show instead of the given "+" tab: the current plot or the last other tab of its group """</span>
+        <span class="n">others</span> <span class="o">=</span> <span class="p">[</span><span class="n">dock</span> <span class="k">for</span> <span class="n">dock</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotArea</span><span class="o">.</span><span class="n">tabifiedDockWidgets</span><span class="p">(</span><span class="n">tab</span><span class="p">)</span> <span class="k">if</span> <span class="n">dock</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">addTabDocks</span><span class="p">]</span>
+        <span class="n">current</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotDocks</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">currentPlot</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">current</span> <span class="k">if</span> <span class="n">current</span> <span class="ow">in</span> <span class="n">others</span> <span class="k">else</span> <span class="p">(</span><span class="n">others</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">others</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_removePlot</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">):</span>
+        <span class="n">dock</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotDocks</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">dock</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">plotCharts</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">plotArea</span><span class="o">.</span><span class="n">removeDockWidget</span><span class="p">(</span><span class="n">dock</span><span class="p">)</span>
+        <span class="c1"># until it is deleted, the dock would take the saved place of a new plot with its name</span>
+        <span class="n">dock</span><span class="o">.</span><span class="n">setObjectName</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span>
+        <span class="n">dock</span><span class="o">.</span><span class="n">deleteLater</span><span class="p">()</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">currentPlot</span> <span class="o">==</span> <span class="n">name</span><span class="p">:</span>
+            <span class="c1"># the current plot is chosen again when another plot is shown or clicked</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">currentPlot</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="nb">reversed</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">plotDocks</span><span class="p">),</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_updateHeader</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_syncTree</span><span class="p">()</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotDocks</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">allPlotsClosed</span><span class="o">.</span><span class="n">emit</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_schedulePlacing</span><span class="p">()</span>
+
+<div class="viewcode-block" id="PlotManager.renamePlot">
+<a class="viewcode-back" href="../../../modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.renamePlot">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">renamePlot</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">title</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" gives the plot with the given object name a new title, the titles of the tabs are unique """</span>
+        <span class="n">dock</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotDocks</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
+        <span class="n">title</span> <span class="o">=</span> <span class="n">title</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">title</span> <span class="ow">or</span> <span class="n">title</span> <span class="o">==</span> <span class="n">dock</span><span class="o">.</span><span class="n">windowTitle</span><span class="p">():</span>
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="n">title</span> <span class="o">==</span> <span class="n">ADD_TAB</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dockByTitle</span><span class="p">(</span><span class="n">title</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">"A tab with the title '</span><span class="si">{</span><span class="n">title</span><span class="si">}</span><span class="s2">' exists"</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="n">dock</span><span class="o">.</span><span class="n">setWindowTitle</span><span class="p">(</span><span class="n">title</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">plotCharts</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">title</span> <span class="o">=</span> <span class="n">title</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_updateHeader</span><span class="p">()</span></div>
+
+
+<div class="viewcode-block" id="PlotManager.editTitle">
+<a class="viewcode-back" href="../../../modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.editTitle">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">editTitle</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">bar</span><span class="p">,</span> <span class="n">index</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" edits the title of the plot of the given tab in place, enter or leaving the field applies it, escape not """</span>
+        <span class="n">name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_plotByTitle</span><span class="p">(</span><span class="n">bar</span><span class="o">.</span><span class="n">tabText</span><span class="p">(</span><span class="n">index</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">name</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_finishTitleEdit</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+        <span class="n">edit</span> <span class="o">=</span> <span class="n">QLineEdit</span><span class="p">(</span><span class="n">bar</span><span class="o">.</span><span class="n">tabText</span><span class="p">(</span><span class="n">index</span><span class="p">),</span> <span class="n">bar</span><span class="p">)</span>
+        <span class="n">edit</span><span class="o">.</span><span class="n">setGeometry</span><span class="p">(</span><span class="n">bar</span><span class="o">.</span><span class="n">tabRect</span><span class="p">(</span><span class="n">index</span><span class="p">))</span>
+        <span class="n">edit</span><span class="o">.</span><span class="n">selectAll</span><span class="p">()</span>
+        <span class="n">edit</span><span class="o">.</span><span class="n">installEventFilter</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+        <span class="n">edit</span><span class="o">.</span><span class="n">editingFinished</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_finishTitleEdit</span><span class="p">(</span><span class="kc">True</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_titleEdit</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_titleEditPlot</span> <span class="o">=</span> <span class="n">edit</span><span class="p">,</span> <span class="n">name</span>
+        <span class="n">edit</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+        <span class="n">edit</span><span class="o">.</span><span class="n">setFocus</span><span class="p">()</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_finishTitleEdit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">apply</span><span class="p">):</span>
+        <span class="n">edit</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_titleEdit</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_titleEdit</span><span class="p">,</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">edit</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="c1"># hiding it loses the focus, which finishes the edit again</span>
+        <span class="n">edit</span><span class="o">.</span><span class="n">hide</span><span class="p">()</span>
+        <span class="n">edit</span><span class="o">.</span><span class="n">deleteLater</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">apply</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_titleEditPlot</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotDocks</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">renamePlot</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_titleEditPlot</span><span class="p">,</span> <span class="n">edit</span><span class="o">.</span><span class="n">text</span><span class="p">())</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_closeTab</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">bar</span><span class="p">,</span> <span class="n">index</span><span class="p">):</span>
+        <span class="n">name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_plotByTitle</span><span class="p">(</span><span class="n">bar</span><span class="o">.</span><span class="n">tabText</span><span class="p">(</span><span class="n">index</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">name</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">plotDocks</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_tabMenu</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">bar</span><span class="p">,</span> <span class="n">index</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" menu of a plot tab, `None` for the other tabs """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_plotByTitle</span><span class="p">(</span><span class="n">bar</span><span class="o">.</span><span class="n">tabText</span><span class="p">(</span><span class="n">index</span><span class="p">))</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">menu</span> <span class="o">=</span> <span class="n">QMenu</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+        <span class="n">menu</span><span class="o">.</span><span class="n">addAction</span><span class="p">(</span><span class="s2">"&amp;Rename"</span><span class="p">,</span> <span class="k">lambda</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">editTitle</span><span class="p">(</span><span class="n">bar</span><span class="p">,</span> <span class="n">index</span><span class="p">))</span>
+        <span class="n">menu</span><span class="o">.</span><span class="n">addAction</span><span class="p">(</span><span class="s2">"&amp;Close"</span><span class="p">,</span> <span class="k">lambda</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_closeTab</span><span class="p">(</span><span class="n">bar</span><span class="p">,</span> <span class="n">index</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">menu</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_initTabBar</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">bar</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">bar</span><span class="o">.</span><span class="n">tabsClosable</span><span class="p">():</span>
+            <span class="k">return</span>
+        <span class="n">bar</span><span class="o">.</span><span class="n">installEventFilter</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+        <span class="c1"># many plots: tabs keep a readable width and the bar scrolls with arrows, like browser tabs</span>
+        <span class="n">bar</span><span class="o">.</span><span class="n">setUsesScrollButtons</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">bar</span><span class="o">.</span><span class="n">setStyleSheet</span><span class="p">(</span><span class="sa">f</span><span class="s2">"QTabBar::tab </span><span class="se">{{</span><span class="s2"> min-width: </span><span class="si">{</span><span class="n">TAB_MIN_WIDTH</span><span class="si">}</span><span class="s2">; </span><span class="se">}}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="c1"># a close button on each plot tab, placeAddTabs removes the others</span>
+        <span class="n">bar</span><span class="o">.</span><span class="n">setTabsClosable</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_schedulePlacing</span><span class="p">()</span>
+
+    <span class="nd">@pyqtSlot</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_onTabCloseRequested</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_closeTab</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sender</span><span class="p">(),</span> <span class="n">index</span><span class="p">)</span>
+
+    <span class="nd">@pyqtSlot</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_onTabMoved</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">_</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_schedulePlacing</span><span class="p">()</span>
+
+<div class="viewcode-block" id="PlotManager.eventFilter">
+<a class="viewcode-back" href="../../../modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.eventFilter">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">eventFilter</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">obj</span><span class="p">,</span> <span class="n">event</span><span class="p">):</span>
+        <span class="n">typ</span> <span class="o">=</span> <span class="n">event</span><span class="o">.</span><span class="n">type</span><span class="p">()</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"plotArea"</span><span class="p">):</span>
+            <span class="c1"># the Python side is already gone while Qt deletes the window</span>
+            <span class="k">pass</span>
+        <span class="k">elif</span> <span class="n">obj</span> <span class="ow">is</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotArea</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">typ</span> <span class="o">==</span> <span class="n">QEvent</span><span class="o">.</span><span class="n">Type</span><span class="o">.</span><span class="n">ChildPolished</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">child</span><span class="p">(),</span> <span class="n">QTabBar</span><span class="p">):</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_initTabBar</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">child</span><span class="p">())</span>
+            <span class="k">elif</span> <span class="n">typ</span> <span class="o">==</span> <span class="n">QEvent</span><span class="o">.</span><span class="n">Type</span><span class="o">.</span><span class="n">LayoutRequest</span><span class="p">:</span>
+                <span class="c1"># docks have been moved, tabbed, closed or a view restored</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_schedulePlacing</span><span class="p">()</span>
+        <span class="k">elif</span> <span class="n">obj</span> <span class="ow">is</span> <span class="bp">self</span><span class="o">.</span><span class="n">_titleEdit</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">typ</span> <span class="o">==</span> <span class="n">QEvent</span><span class="o">.</span><span class="n">Type</span><span class="o">.</span><span class="n">KeyPress</span> <span class="ow">and</span> <span class="n">event</span><span class="o">.</span><span class="n">key</span><span class="p">()</span> <span class="o">==</span> <span class="n">Qt</span><span class="o">.</span><span class="n">Key</span><span class="o">.</span><span class="n">Key_Escape</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_finishTitleEdit</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+                <span class="k">return</span> <span class="kc">True</span>
+        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">QTabBar</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">typ</span> <span class="o">==</span> <span class="n">QEvent</span><span class="o">.</span><span class="n">Type</span><span class="o">.</span><span class="n">ChildAdded</span><span class="p">:</span>
+                <span class="c1"># e.g. a close button of a new tab</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_schedulePlacing</span><span class="p">()</span>
+            <span class="k">elif</span> <span class="n">typ</span> <span class="o">==</span> <span class="n">QEvent</span><span class="o">.</span><span class="n">Type</span><span class="o">.</span><span class="n">ContextMenu</span><span class="p">:</span>
+                <span class="c1"># no menu of the plot area to show and hide docks</span>
+                <span class="n">menu</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tabMenu</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="n">tabAt</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">pos</span><span class="p">()))</span>
+                <span class="k">if</span> <span class="n">menu</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">menu</span><span class="o">.</span><span class="n">exec</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">globalPos</span><span class="p">())</span>
+                <span class="k">return</span> <span class="kc">True</span>
+            <span class="k">elif</span> <span class="n">typ</span> <span class="o">==</span> <span class="n">QEvent</span><span class="o">.</span><span class="n">Type</span><span class="o">.</span><span class="n">MouseButtonRelease</span> <span class="ow">and</span> <span class="n">event</span><span class="o">.</span><span class="n">button</span><span class="p">()</span> <span class="o">==</span> <span class="n">Qt</span><span class="o">.</span><span class="n">MouseButton</span><span class="o">.</span><span class="n">MiddleButton</span><span class="p">:</span>
+                <span class="c1"># closed on release over the tab that was pressed, like a click: closing on the press shifts the</span>
+                <span class="c1"># next tab under the mouse, which got the release (and the following click) then</span>
+                <span class="n">index</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">tabAt</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">position</span><span class="p">()</span><span class="o">.</span><span class="n">toPoint</span><span class="p">())</span>
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_middlePressed</span> <span class="o">==</span> <span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="n">tabText</span><span class="p">(</span><span class="n">index</span><span class="p">)):</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_closeTab</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">index</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_middlePressed</span> <span class="o">=</span> <span class="kc">None</span>
+                <span class="k">return</span> <span class="kc">True</span>
+            <span class="k">elif</span> <span class="n">typ</span> <span class="o">==</span> <span class="n">QEvent</span><span class="o">.</span><span class="n">Type</span><span class="o">.</span><span class="n">MouseButtonRelease</span> <span class="ow">and</span> <span class="n">obj</span> <span class="ow">is</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pressedBar</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_pressedBar</span> <span class="o">=</span> <span class="kc">None</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_dragEnded</span> <span class="o">=</span> <span class="kc">True</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_schedulePlacing</span><span class="p">()</span>
+            <span class="k">elif</span> <span class="n">typ</span> <span class="ow">in</span> <span class="p">(</span><span class="n">QEvent</span><span class="o">.</span><span class="n">Type</span><span class="o">.</span><span class="n">MouseButtonPress</span><span class="p">,</span> <span class="n">QEvent</span><span class="o">.</span><span class="n">Type</span><span class="o">.</span><span class="n">MouseButtonDblClick</span><span class="p">):</span>
+                <span class="n">index</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">tabAt</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">position</span><span class="p">()</span><span class="o">.</span><span class="n">toPoint</span><span class="p">())</span>
+                <span class="n">title</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">tabText</span><span class="p">(</span><span class="n">index</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">title</span> <span class="o">==</span> <span class="n">ADD_TAB</span> <span class="ow">and</span> <span class="n">typ</span> <span class="o">==</span> <span class="n">QEvent</span><span class="o">.</span><span class="n">Type</span><span class="o">.</span><span class="n">MouseButtonPress</span> \
+                        <span class="ow">and</span> <span class="n">event</span><span class="o">.</span><span class="n">button</span><span class="p">()</span> <span class="o">==</span> <span class="n">Qt</span><span class="o">.</span><span class="n">MouseButton</span><span class="o">.</span><span class="n">LeftButton</span><span class="p">:</span>
+                    <span class="c1"># the new plot goes into the tab group of the clicked "+"</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">addPlot</span><span class="p">(</span><span class="nb">next</span><span class="p">(</span><span class="nb">filter</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_dockByTitle</span><span class="p">(</span><span class="n">obj</span><span class="o">.</span><span class="n">tabText</span><span class="p">(</span><span class="n">i</span><span class="p">))</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">obj</span><span class="o">.</span><span class="n">count</span><span class="p">()))),</span>
+                                      <span class="kc">None</span><span class="p">))</span>
+                    <span class="k">return</span> <span class="kc">True</span>
+                <span class="k">if</span> <span class="n">event</span><span class="o">.</span><span class="n">button</span><span class="p">()</span> <span class="o">==</span> <span class="n">Qt</span><span class="o">.</span><span class="n">MouseButton</span><span class="o">.</span><span class="n">MiddleButton</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_middlePressed</span> <span class="o">=</span> <span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">title</span><span class="p">)</span>
+                    <span class="k">return</span> <span class="kc">True</span>
+                <span class="k">if</span> <span class="n">typ</span> <span class="o">==</span> <span class="n">QEvent</span><span class="o">.</span><span class="n">Type</span><span class="o">.</span><span class="n">MouseButtonDblClick</span> <span class="ow">and</span> <span class="n">event</span><span class="o">.</span><span class="n">button</span><span class="p">()</span> <span class="o">==</span> <span class="n">Qt</span><span class="o">.</span><span class="n">MouseButton</span><span class="o">.</span><span class="n">LeftButton</span> \
+                        <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_plotByTitle</span><span class="p">(</span><span class="n">title</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">editTitle</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">index</span><span class="p">)</span>
+                    <span class="k">return</span> <span class="kc">True</span>
+                <span class="k">if</span> <span class="n">event</span><span class="o">.</span><span class="n">button</span><span class="p">()</span> <span class="o">==</span> <span class="n">Qt</span><span class="o">.</span><span class="n">MouseButton</span><span class="o">.</span><span class="n">LeftButton</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_pressedBar</span> <span class="o">=</span> <span class="n">obj</span>
+        <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">eventFilter</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">event</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="PlotManager.showData">
+<a class="viewcode-back" href="../../../modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.showData">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">showData</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dataPointBuffers</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" shows the given data and the parameters of the shown measurement in all plots, e.g. of another one """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_lastBuffers</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">dataPointBuffers</span><span class="p">,</span> <span class="o">**</span><span class="bp">self</span><span class="o">.</span><span class="n">_parameterBuffers</span><span class="p">()}</span>
+        <span class="k">for</span> <span class="n">chart</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotCharts</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+            <span class="n">chart</span><span class="o">.</span><span class="n">cache</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+            <span class="n">chart</span><span class="o">.</span><span class="n">updateCurves</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_lastBuffers</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="PlotManager.updateCharts">
+<a class="viewcode-back" href="../../../modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.updateCharts">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">updateCharts</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dataPointBuffers</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" adds new data to the visible plots, hidden ones (e.g. other tabs) catch up when they are shown """</span>
+        <span class="c1"># the parameters follow the changes of the run, new ones appear in the tree</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_lastBuffers</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">dataPointBuffers</span><span class="p">,</span> <span class="o">**</span><span class="bp">self</span><span class="o">.</span><span class="n">_parameterBuffers</span><span class="p">()}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_updateTree</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_dataPointNames</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lastBuffers</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">chart</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">plotCharts</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">isShown</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">plotDocks</span><span class="p">[</span><span class="n">name</span><span class="p">]):</span>
+                <span class="n">chart</span><span class="o">.</span><span class="n">updateCurves</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_lastBuffers</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="PlotManager.closeAllPlots">
+<a class="viewcode-back" href="../../../modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.closeAllPlots">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">closeAllPlots</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" closes all plots """</span>
+        <span class="k">for</span> <span class="n">dock</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">plotDocks</span><span class="o">.</span><span class="n">values</span><span class="p">()):</span>
+            <span class="n">dock</span><span class="o">.</span><span class="n">close</span><span class="p">()</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">waitForExport</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">exporter</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Export in progress, waiting!"</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">exporter</span><span class="o">.</span><span class="n">wait</span><span class="p">()</span>
+
+<div class="viewcode-block" id="PlotManager.currentBuffers">
+<a class="viewcode-back" href="../../../modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.currentBuffers">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">currentBuffers</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" the buffers of the data points and parameters of the shown measurement, empty buffers if there is none """</span>
+        <span class="n">measurement</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_currentMeasurement</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">measurement</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">DataPointBuffer</span><span class="p">()</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dataPointNames</span><span class="p">()}</span>
+        <span class="k">return</span> <span class="p">{</span><span class="o">**</span><span class="n">measurement</span><span class="o">.</span><span class="n">dataPointBuffers</span><span class="p">,</span> <span class="o">**</span><span class="n">measurement</span><span class="o">.</span><span class="n">parameterBuffers</span><span class="p">()}</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_parameterBuffers</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" buffers of the parameters of the shown measurement, see :meth:`.Measurement.parameterBuffers` """</span>
+        <span class="n">measurement</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_currentMeasurement</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">measurement</span><span class="o">.</span><span class="n">parameterBuffers</span><span class="p">()</span> <span class="k">if</span> <span class="n">measurement</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">{}</span>
+
+<div class="viewcode-block" id="PlotManager.exportDataPoints">
+<a class="viewcode-back" href="../../../modules/widgets.html#pywisp.widgets.plotmanager.PlotManager.exportDataPoints">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">exportDataPoints</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">""" asks for the data points to export with :class:`ExportDialog`, then for the file """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">exporter</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">"There is already an export job running"</span><span class="p">)</span>
+            <span class="k">return</span>
+
+        <span class="n">measurement</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_currentMeasurement</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">measurement</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">"Nothing to export!"</span><span class="p">)</span>
+            <span class="k">return</span>
+
+        <span class="n">selection</span> <span class="o">=</span> <span class="n">ExportDialog</span><span class="o">.</span><span class="n">getDataPoints</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_shownDataPoints</span> <span class="ow">or</span> <span class="p">[],</span> <span class="nb">list</span><span class="p">(</span><span class="n">measurement</span><span class="o">.</span><span class="n">parameters</span><span class="p">),</span> <span class="bp">self</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">selection</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="n">expLabels</span><span class="p">,</span> <span class="n">expParameters</span> <span class="o">=</span> <span class="n">selection</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">expLabels</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">"Can't export data set: no data set selected."</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="n">dataPointBuffers</span> <span class="o">=</span> <span class="n">measurement</span><span class="o">.</span><span class="n">dataPointBuffers</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">_logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Measurements selected for export are: </span><span class="si">{</span><span class="n">expLabels</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">dataPoints</span> <span class="o">=</span> <span class="p">{</span><span class="n">lbl</span><span class="p">:</span> <span class="n">dataPointBuffers</span><span class="p">[</span><span class="n">lbl</span><span class="p">]</span> <span class="k">for</span> <span class="n">lbl</span> <span class="ow">in</span> <span class="n">expLabels</span> <span class="k">if</span> <span class="n">lbl</span> <span class="ow">in</span> <span class="n">dataPointBuffers</span><span class="p">}</span>
+
+        <span class="c1"># snapshots share the memory, but are not affected by data that is still being added</span>
+        <span class="n">expData</span> <span class="o">=</span> <span class="p">{</span><span class="n">lbl</span><span class="p">:</span> <span class="n">buf</span><span class="o">.</span><span class="n">snapshot</span><span class="p">()</span> <span class="k">for</span> <span class="n">lbl</span><span class="p">,</span> <span class="n">buf</span> <span class="ow">in</span> <span class="n">dataPoints</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+        <span class="c1"># copied, confirmed parameters may still be logged during the export</span>
+        <span class="n">parameters</span> <span class="o">=</span> <span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">measurement</span><span class="o">.</span><span class="n">parameters</span><span class="p">[</span><span class="n">key</span><span class="p">])</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">expParameters</span><span class="p">}</span> <span class="ow">or</span> <span class="kc">None</span>
+        <span class="n">fileName</span> <span class="o">=</span> <span class="n">FileSelector</span><span class="p">([</span><span class="s2">"CSV Data (*.csv)"</span><span class="p">])</span><span class="o">.</span><span class="n">getSaveFileName</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">exporter</span> <span class="o">=</span> <span class="n">Exporter</span><span class="p">(</span><span class="n">dataPoints</span><span class="o">=</span><span class="n">expData</span><span class="p">,</span> <span class="n">parameters</span><span class="o">=</span><span class="n">parameters</span><span class="p">,</span> <span class="n">fileName</span><span class="o">=</span><span class="n">fileName</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">exporter</span><span class="o">.</span><span class="n">done</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_onExportDone</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">exporter</span><span class="o">.</span><span class="n">runExport</span><span class="p">()</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_onExportDone</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">success</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">exporter</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">exportDone</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="n">success</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_curveItem</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">elements</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">""" checkable tree item of a data point or parameter, an array has a child item per element """</span>
+    <span class="n">item</span> <span class="o">=</span> <span class="n">QTreeWidgetItem</span><span class="p">([</span><span class="n">name</span><span class="p">])</span>
+    <span class="n">item</span><span class="o">.</span><span class="n">setFlags</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">flags</span><span class="p">()</span> <span class="o">|</span> <span class="n">Qt</span><span class="o">.</span><span class="n">ItemFlag</span><span class="o">.</span><span class="n">ItemIsUserCheckable</span> <span class="o">|</span> <span class="n">Qt</span><span class="o">.</span><span class="n">ItemFlag</span><span class="o">.</span><span class="n">ItemIsAutoTristate</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">element</span> <span class="ow">in</span> <span class="n">elements</span><span class="p">:</span>
+        <span class="n">child</span> <span class="o">=</span> <span class="n">QTreeWidgetItem</span><span class="p">([</span><span class="n">element</span><span class="p">])</span>
+        <span class="n">child</span><span class="o">.</span><span class="n">setFlags</span><span class="p">(</span><span class="n">child</span><span class="o">.</span><span class="n">flags</span><span class="p">()</span> <span class="o">|</span> <span class="n">Qt</span><span class="o">.</span><span class="n">ItemFlag</span><span class="o">.</span><span class="n">ItemIsUserCheckable</span><span class="p">)</span>
+        <span class="n">item</span><span class="o">.</span><span class="n">addChild</span><span class="p">(</span><span class="n">child</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">item</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">isShown</span><span class="p">(</span><span class="n">dock</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    `True` if the dock is shown, e.g. not a hidden tab, which Qt moves out of its window. Without a title bar the</span>
+<span class="sd">    visible region of a dock is empty, its contents cover it.</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">dock</span><span class="o">.</span><span class="n">isVisible</span><span class="p">()</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">dock</span><span class="o">.</span><span class="n">window</span><span class="p">()</span><span class="o">.</span><span class="n">isMinimized</span><span class="p">()</span> \
+        <span class="ow">and</span> <span class="n">dock</span><span class="o">.</span><span class="n">geometry</span><span class="p">()</span><span class="o">.</span><span class="n">intersects</span><span class="p">(</span><span class="n">dock</span><span class="o">.</span><span class="n">parentWidget</span><span class="p">()</span><span class="o">.</span><span class="n">rect</span><span class="p">())</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_colorIcon</span><span class="p">(</span><span class="n">color</span><span class="p">):</span>
+    <span class="n">pixmap</span> <span class="o">=</span> <span class="n">QPixmap</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span> <span class="mi">12</span><span class="p">)</span>
+    <span class="n">pixmap</span><span class="o">.</span><span class="n">fill</span><span class="p">(</span><span class="n">QColor</span><span class="p">(</span><span class="n">color</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">QIcon</span><span class="p">(</span><span class="n">pixmap</span><span class="p">)</span>
+</pre></div>
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2018-, IACE
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer no-toc">
+      
+      
+      
+    </aside>
+  </div>
+</div><script src="../../../_static/documentation_options.js?v=51b770b3"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>
+    <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs";
+
+
+
+
+
+const initStyles = () => {
+    const defaultStyle = document.createElement('style');
+    defaultStyle.textContent = "pre.mermaid {\n    /* Same as .mermaid-container > pre */\n    display: block;\n    width: 100%;\n}\n\npre.mermaid > svg {\n    /* Same as .mermaid-container > pre > svg */\n    height: 500px;\n    width: 100%;\n    max-width: 100% !important;\n}";
+    document.head.appendChild(defaultStyle);
+
+    const fullscreenStyle = document.createElement('style');
+    fullscreenStyle.textContent = ".mermaid-container {\n    position: relative;\n    display: flex;\n    flex-direction: row;\n    width: 100%;\n}\n\n.mermaid-container > pre {\n    display: block;\n    width: 100%;\n}\n\n.mermaid-container > pre > svg {\n    height: 500px;\n    width: 100%;\n    max-width: 100% !important;\n}\n\n.mermaid-fullscreen-btn {\n    position: absolute;\n    width: 28px;\n    height: 28px;\n    background: rgba(255, 255, 255, 0.95);\n    border: 1px solid rgba(0, 0, 0, 0.3);\n    border-radius: 4px;\n    cursor: pointer;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    transition: all 0.2s;\n    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);\n    font-size: 14px;\n    line-height: 1;\n    padding: 0;\n    color: #333;\n}\n\n.mermaid-fullscreen-btn:hover {\n    opacity: 100% !important;\n    background: rgba(255, 255, 255, 1);\n    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);\n    transform: scale(1.1);\n}\n\n.mermaid-fullscreen-btn.dark-theme {\n    background: rgba(50, 50, 50, 0.95);\n    border: 1px solid rgba(255, 255, 255, 0.3);\n    color: #e0e0e0;\n}\n\n.mermaid-fullscreen-btn.dark-theme:hover {\n    background: rgba(60, 60, 60, 1);\n    box-shadow: 0 3px 10px rgba(255, 255, 255, 0.2);\n}\n\n.mermaid-fullscreen-modal {\n    display: none;\n    position: fixed !important;\n    top: 0 !important;\n    left: 0 !important;\n    width: 95vw;\n    height: 100vh;\n    background: rgba(255, 255, 255, 0.98);\n    z-index: 9999;\n    padding: 20px;\n    overflow: auto;\n}\n\n.mermaid-fullscreen-modal.dark-theme {\n    background: rgba(0, 0, 0, 0.98);\n}\n\n.mermaid-fullscreen-modal.active {\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen {\n    position: relative;\n    width: 95vw;\n    height: 90vh;\n    max-width: 95vw;\n    max-height: 90vh;\n    background: white;\n    border-radius: 8px;\n    padding: 20px;\n    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);\n    overflow: auto;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen.dark-theme {\n    background: #1a1a1a;\n    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);\n}\n\n.mermaid-container-fullscreen pre.mermaid {\n    width: 100%;\n    height: 100%;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen .mermaid svg {\n    height: 100% !important;\n    width: 100% !important;\n    cursor: grab;\n}\n\n.mermaid-fullscreen-close {\n    position: fixed !important;\n    top: 20px !important;\n    right: 20px !important;\n    width: 40px;\n    height: 40px;\n    background: rgba(255, 255, 255, 0.95);\n    border: 1px solid rgba(0, 0, 0, 0.2);\n    border-radius: 50%;\n    cursor: pointer;\n    z-index: 10000;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);\n    transition: all 0.2s;\n    font-size: 24px;\n    line-height: 1;\n    color: #333;\n}\n\n.mermaid-fullscreen-close:hover {\n    background: white;\n    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);\n    transform: scale(1.1);\n}\n\n.mermaid-fullscreen-close.dark-theme {\n    background: rgba(50, 50, 50, 0.95);\n    border: 1px solid rgba(255, 255, 255, 0.2);\n    color: #e0e0e0;\n}\n\n.mermaid-fullscreen-close.dark-theme:hover {\n    background: rgba(60, 60, 60, 1);\n    box-shadow: 0 6px 16px rgba(255, 255, 255, 0.2);\n}\n\n.mermaid-fullscreen-modal .mermaid-fullscreen-btn {\n    display: none !important;\n}";
+    document.head.appendChild(fullscreenStyle);
+}
+
+// Detect if page has dark background
+const isDarkTheme = () => {
+    // We use a set of heuristics:
+    // 1. Check for common dark mode classes or attributes
+    // 2. Check computed background color brightness
+    if (document.documentElement.classList.contains('dark') ||
+        document.documentElement.getAttribute('data-theme') === 'dark' ||
+        document.body.classList.contains('dark') ||
+        document.body.getAttribute('data-theme') === 'dark') {
+        // console.log("Dark theme detected via class/attribute");
+        return true;
+    }
+    if (document.documentElement.classList.contains('light') ||
+        document.documentElement.getAttribute('data-theme') === 'light' ||
+        document.body.classList.contains('light') ||
+        document.body.getAttribute('data-theme') === 'light') {
+        // console.log("Light theme detected via class/attribute");
+        return false;
+    }
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        // console.log("Dark theme detected via prefers-color-scheme");
+        return true;
+    }
+    const bgColor = window.getComputedStyle(document.body).backgroundColor;
+    const match = bgColor.match(/rgb\((\d+),\s*(\d+),\s*(\d+)/);
+    if (match) {
+        const r = parseInt(match[1]);
+        const g = parseInt(match[2]);
+        const b = parseInt(match[3]);
+        const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+        // console.log("Background color brightness:", brightness);
+        return brightness < 128;
+    }
+    // console.log("No dark or light theme detected, defaulting to light theme");
+    return false;
+};
+
+let darkTheme = isDarkTheme();
+let modal = null;
+let modalContent = null;
+let previousScrollOffset = [window.scrollX, window.scrollY];
+let _lazyObserver = null;
+let _renderQueue = Promise.resolve();
+let closeModal = () => {};
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal?.classList.contains('active')) {
+        closeModal();
+    }
+});
+
+// Apply d3 zoom to each SVG. Idempotent: an SVG already wrapped is skipped,
+// so this is safe to call both for the initial batch and for diagrams that
+// render lazily once they become visible.
+const addZoomToSvgs = (svgs) => {
+    svgs.each(function() {
+        if (this.getAttribute('data-zoom-applied') === 'true') return;
+        var svg = d3.select(this);
+        svg.html("<g class='wrapper'>" + svg.html() + "</g>");
+        var inner = svg.select("g");
+        var zoom = d3.zoom().on("zoom", function(event) {
+            inner.attr("transform", event.transform);
+        });
+        svg.call(zoom);
+        this.setAttribute('data-zoom-applied', 'true');
+    });
+};
+
+const runMermaid = async (rerun) => {
+    console.log("Running mermaid diagrams, rerun =", rerun);
+    // clear all existing mermaid charts
+    let all_mermaids = document.querySelectorAll(".mermaid");
+
+    if (rerun) {
+        // Disconnect any previous lazy rendering observer
+        if (_lazyObserver) {
+            _lazyObserver.disconnect();
+            _lazyObserver = null;
+        }
+
+        all_mermaids.forEach((el) => {
+            el.removeAttribute('data-mermaid-deferred');
+            el.removeAttribute('data-mermaid-render-failed');
+            if(!el.hasAttribute("data-original-code")) {
+                // store original code
+                // console.log(`Storing original code for first run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+            if(el.getAttribute("data-processed") === "true") {
+                // remove and restore original
+                el.removeAttribute("data-processed");
+                // console.log(`Restoring original code for re-run: `, el.getAttribute('data-original-code'));
+                el.innerHTML = el.getAttribute('data-original-code');
+            } else {
+                // store original code
+                // console.log(`Storing original code for re-run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+        });
+
+        // Separate visible and hidden elements. Mermaid's layout engine measures
+        // text dimensions via the DOM, which fails for elements hidden by a parent
+        // (e.g., Reveal.js non-active slides, sphinx-design unopened tabs),
+        // producing broken SVGs. Render visible elements now, defer hidden ones.
+        const visible = [];
+        const hidden = [];
+        all_mermaids.forEach((el) => {
+            // offsetParent is null for display:none ancestors.
+            // getClientRects().length > 0 catches position:fixed elements
+            // (which also have null offsetParent but are still visible).
+            if (el.offsetParent !== null || el.getClientRects().length > 0) {
+                visible.push(el);
+            } else {
+                hidden.push(el);
+                el.setAttribute('data-mermaid-deferred', 'true');
+            }
+        });
+
+        if (visible.length > 0) {
+            try {
+                await mermaid.run({ nodes: visible });
+            } catch (e) {
+                console.error("Mermaid rendering failed:", e);
+            }
+        }
+
+        // Lazily render hidden elements when they become visible.
+        // Uses a promise chain (_renderQueue) to serialize rendering,
+        // since IntersectionObserver may report multiple entries at once
+        // and mermaid.run() is not safe to call concurrently.
+        if (hidden.length > 0) {
+            if (typeof IntersectionObserver === 'undefined') {
+                console.warn("IntersectionObserver not available; hidden mermaid diagrams will not render.");
+            } else {
+                _renderQueue = Promise.resolve();
+                _lazyObserver = new IntersectionObserver((entries) => {
+                    for (const entry of entries) {
+                        if (entry.isIntersecting && entry.target.getAttribute("data-processed") !== "true") {
+                            _lazyObserver.unobserve(entry.target);
+                            const el = entry.target;
+                            _renderQueue = _renderQueue.then(async () => {
+                                try {
+                                    await mermaid.run({ nodes: [el] });
+                                    el.removeAttribute('data-mermaid-deferred');
+                                    // Apply zoom to the now-rendered diagram, matching
+                                    // the decoration visible diagrams receive.
+                                    if (false) {
+                                        addZoomToSvgs(d3.selectAll("").select(function() {
+                                            return this.querySelector("svg");
+                                        }));
+                                    }
+                                } catch (e) {
+                                    console.error("Mermaid deferred rendering failed:", e);
+                                    el.removeAttribute('data-mermaid-deferred');
+                                    el.setAttribute('data-mermaid-render-failed', 'true');
+                                }
+                            });
+                        }
+                    }
+                });
+                hidden.forEach((el) => _lazyObserver.observe(el));
+            }
+        }
+    }
+
+    all_mermaids = document.querySelectorAll(".mermaid");
+    // Exclude deferred (hidden) and render-failed elements from completion checks
+    const mermaids_active = document.querySelectorAll(".mermaid:not([data-mermaid-deferred]):not([data-mermaid-render-failed])");
+    const mermaids_processed = document.querySelectorAll(".mermaid:not([data-mermaid-deferred]):not([data-mermaid-render-failed])[data-processed='true']");
+
+    if (false) {
+        const mermaids_to_add_zoom = 0 === -1 ? mermaids_active.length : 0;
+        if(mermaids_to_add_zoom > 0) {
+            var svgs = d3.selectAll("").select(function() {
+                return this.querySelector("svg");
+            });
+            // Wait until every active (visible) diagram has rendered. Deferred
+            // diagrams are excluded, so a fixed d3_node_count that counts a
+            // hidden diagram no longer loops forever waiting for its SVG.
+            if(mermaids_active.length !== mermaids_processed.length) {
+                setTimeout(() => runMermaid(false), 200);
+                return;
+            }
+            addZoomToSvgs(svgs);
+        }
+    } else if(mermaids_active.length !== mermaids_processed.length) {
+        // Wait for mermaid to process all diagrams
+        setTimeout(() => runMermaid(false), 200);
+        return;
+    }
+
+    // Stop here if not adding fullscreen capability
+    if (!true) return;
+
+    if (modal !== null ) {
+        // Destroy existing modal
+        modal.remove();
+        modal = null;
+        modalContent = null;
+    }
+
+    modal = document.createElement('div');
+    modal.className = 'mermaid-fullscreen-modal' + (darkTheme ? ' dark-theme' : '');
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', 'Fullscreen diagram viewer');
+    modal.innerHTML = `
+        <button class="mermaid-fullscreen-close${darkTheme ? ' dark-theme' : ''}" aria-label="Close fullscreen">✕</button>
+        <div class="mermaid-container-fullscreen${darkTheme ? ' dark-theme' : ''}"></div>
+    `;
+    document.body.appendChild(modal);
+
+    modalContent = modal.querySelector('.mermaid-container-fullscreen');
+    const closeBtn = modal.querySelector('.mermaid-fullscreen-close');
+
+    closeModal = () => {
+        modal.classList.remove('active');
+        modalContent.innerHTML = '';
+        document.body.style.overflow = ''
+        window.scrollTo({left: previousScrollOffset[0], top: previousScrollOffset[1], behavior: 'instant'});
+    };
+
+    closeBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+    });
+    document.querySelectorAll('.mermaid').forEach((mermaidDiv) => {
+        if (mermaidDiv.parentNode.classList.contains('mermaid-container') ||
+            mermaidDiv.closest('.mermaid-fullscreen-modal')) {
+            // Already processed, adjust button class if needed
+            const existingBtn = mermaidDiv.parentNode.querySelector('.mermaid-fullscreen-btn');
+            if (existingBtn) {
+                existingBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
+            }
+            return;
+        }
+
+        const container = document.createElement('div');
+        container.className = 'mermaid-container';
+        mermaidDiv.parentNode.insertBefore(container, mermaidDiv);
+        container.appendChild(mermaidDiv);
+
+        const fullscreenBtn = document.createElement('button');
+        fullscreenBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
+        fullscreenBtn.setAttribute('aria-label', 'View diagram in fullscreen');
+        fullscreenBtn.textContent = "\u26f6";
+        fullscreenBtn.style.opacity = "50%";
+
+        // Calculate dynamic position based on diagram's margin and padding
+        const diagramStyle = window.getComputedStyle(mermaidDiv);
+        const marginTop = parseFloat(diagramStyle.marginTop) || 0;
+        const marginRight = parseFloat(diagramStyle.marginRight) || 0;
+        const paddingTop = parseFloat(diagramStyle.paddingTop) || 0;
+        const paddingRight = parseFloat(diagramStyle.paddingRight) || 0;
+        fullscreenBtn.style.top = `${marginTop + paddingTop + 4}px`;
+        fullscreenBtn.style.right = `${marginRight + paddingRight + 4}px`;
+
+        fullscreenBtn.addEventListener('click', () => {
+            previousScrollOffset = [window.scrollX, window.scrollY];
+            const clone = mermaidDiv.cloneNode(true);
+            modalContent.innerHTML = '';
+            modalContent.appendChild(clone);
+
+            const svg = clone.querySelector('svg');
+            if (svg) {
+                svg.removeAttribute('width');
+                svg.removeAttribute('height');
+                svg.style.width = '100%';
+                svg.style.height = 'auto';
+                svg.style.maxWidth = '100%';
+                svg.style.display = 'block';
+
+                if (false) {
+                    setTimeout(() => {
+                        const g = svg.querySelector('g');
+                        if (g) {
+                            var svgD3 = d3.select(svg);
+                            svgD3.html("<g class='wrapper'>" + svgD3.html() + "</g>");
+                            var inner = svgD3.select("g");
+                            var zoom = d3.zoom().on("zoom", function(event) {
+                                inner.attr("transform", event.transform);
+                            });
+                            svgD3.call(zoom);
+                        }
+                    }, 100);
+                }
+            }
+
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        });
+        container.appendChild(fullscreenBtn);
+    });
+};
+
+
+
+const load = async () => {
+    initStyles();
+
+
+    await runMermaid(true);
+
+    const reRunIfThemeChanges = async () => {
+        const newDarkTheme = isDarkTheme();
+        if (newDarkTheme !== darkTheme) {
+            darkTheme = newDarkTheme;
+            console.log("Theme change detected, re-running mermaid with", darkTheme ? "dark" : "default", "theme");
+            await mermaid.initialize(
+                {...{"startOnLoad": false},
+                ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
+                }
+            );
+            await runMermaid(true);
+        }
+    };
+
+    // Update theme classes when theme changes
+    const themeObserver = new MutationObserver(reRunIfThemeChanges);
+    themeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+    themeObserver.observe(document.body, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+};
+
+
+
+
+
+console.log("Initializing mermaid with", darkTheme ? "dark" : "default", "theme");
+mermaid.initialize(
+    {...{"startOnLoad": false},
+    ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
+    }
+);
+
+window.addEventListener("load", load);
+window.runMermaid = runMermaid;</script>
+    </body>
+</html>
