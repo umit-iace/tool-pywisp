@@ -9,7 +9,7 @@ F, = sp.symbols('F,')
 
 m = st.cartMass
 m1 = st.pendulum1Mass
-m2 = st.pendulum1Mass
+m2 = st.pendulum2Mass
 l1 = st.pendulum1Length
 l2 = st.pendulum2Length
 I1 = st.pendulum1Inertia

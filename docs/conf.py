@@ -4,7 +4,10 @@ import sys
 import os
 import sphinx
 
-import pywisp
+# autodoc imports the widgets, build servers have no display
+os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+
+import pywisp  # noqa: E402
 
 cwd = os.getcwd()
 project_root = os.path.dirname(cwd)
@@ -20,15 +23,13 @@ extensions = [
     'sphinx.ext.autodoc',
     'sphinx.ext.todo',
     'sphinx.ext.viewcode',
-    'sphinx.ext.imgmath',
-    'sphinxcontrib.plantuml',
+    'sphinxcontrib.mermaid',
 ]
 
 numfig = True
 
-# define the command to build plantuml diagrams
-# plantuml = 'java -jar /path/to/plantuml.jar'
-plantuml = 'plantuml'
+# mermaid diagrams are rendered in the browser, pin the version of mermaid.js loaded from the cdn
+mermaid_version = '12.2.0'
 
 # Add napoleon to the extension (to write/precompile google style docstrings)
 
@@ -65,9 +66,6 @@ exclude_patterns = ['_build']
 # unit titles (such as .. function::).
 add_module_names = False
 
-# The name of the Pygments (syntax highlighting) style to use.
-pygments_style = 'sphinx'
-
 autoclass_content = "both"
 
 # Enable numbered references
@@ -75,18 +73,19 @@ numfig = True
 
 # -- Options for HTML output -------------------------------------------
 
-html_theme = 'alabaster'
-html_theme_options = {
-    'page_width': 'auto',
-    'body_max_width': 'auto',
-}
+html_theme = 'furo'
+html_title = 'PyWisp'
 
+# furo's default sidebar plus the version switcher below the navigation
 html_sidebars = {
     '**': [
-        'about.html',
-        'navigation.html',
-        'relations.html',  # needs 'show_related': True theme option to display
-        'searchbox.html',
+        'sidebar/brand.html',
+        'sidebar/search.html',
+        'sidebar/scroll-start.html',
+        'sidebar/navigation.html',
+        'versions.html',
+        'sidebar/scroll-end.html',
+        'sidebar/variant-selector.html',
     ]
 }
 
@@ -101,3 +100,7 @@ html_favicon = "../pywisp/resources/icons/icon.ico"
 
 # Output file base name for HTML help builder.
 htmlhelp_basename = 'pywispdoc'
+
+# the version the switcher in the sidebar marks as shown, its folder on GitHub Pages ("master" or the release tag),
+# set by .github/workflows/docs.yml, a local build has no switcher
+html_context = {'docsVersion': os.environ.get('DOCS_VERSION', '')}

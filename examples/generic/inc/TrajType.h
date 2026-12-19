@@ -6,7 +6,9 @@
 #define TRAJTYPE_H
 
 #include <ctrl/trajectory.h>
+#include <core/experiment.h>
 #include <variant>
+#include <cmath>
 
 #include "Pendulum.h"
 
@@ -60,21 +62,32 @@ struct TrajType {
         }
     }
 
-    void setData(Frame &f) {
+    /// false rejects the frame: the rig does not confirm it to pyWisp
+    bool setData(Frame &f) {
         static SeriesUnpacker<double> dData;
-        if (dData.unpack(f)) {
-            switch(type) {
-                case LIN: {
-                    std::get<LinearTrajectory>(traj).setData(std::move(dData.buf));
-                    break;
-                }
-                case POLY: {
-                    std::get<SmoothTrajectory>(traj).setData(std::move(dData.buf));
-                    break;
-                }
-                case NONE: break;
+        const bool first = dData.start;
+        if (!dData.unpack(f)) {
+            // a first frame that does not start a series has an invalid length
+            if (first && dData.start) {
+                k.log.warn("invalid length of the trajectory data\n");
+                return false;
+            }
+            return true;
+        }
+        for (size_t i = 0; i < dData.buf.len; ++i) {
+            if (!std::isfinite(dData.buf.buf[i])) {
+                k.log.warn("trajectory data not finite, not used\n");
+                return false;
             }
         }
+        if (type == NONE) {
+            k.log.warn("trajectory data without a trajectory type, not used\n");
+            return false;
+        }
+        if (e.state == e.RUN) k.log.warn("trajectory data changed during the run\n");
+        if (type == LIN) std::get<LinearTrajectory>(traj).setData(std::move(dData.buf));
+        else std::get<SmoothTrajectory>(traj).setData(std::move(dData.buf));
+        return true;
     }
 };
 

@@ -23,17 +23,12 @@ target_link_options(stm PUBLIC
 	LINKER:--print-memory-usage
 )
 
+# tool-libs-stm, tool-libs-stm-uart and the CMSIS/HAL modules they need
+tool_libs_stm_link(stm STM32F401RC uart)
 target_link_libraries(stm
-	CMSIS::STM32::F401RC
-	HAL::STM32::F4::CORTEX
-	HAL::STM32::F4::DMA
-	HAL::STM32::F4::GPIO
+	# clock setup in f4.cpp
 	HAL::STM32::F4::PWREx
-	HAL::STM32::F4::RCCEx
-	HAL::STM32::F4::TIMEx
-	HAL::STM32::F4::UART
 	STM32::NoSys
-	tool-libs-stm-uart
 	Eigen3::Eigen
 )
 

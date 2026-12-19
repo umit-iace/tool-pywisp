@@ -1,0 +1,105 @@
+# builds the documentation and fails on warnings, publishes it on GitHub Pages for each release (version tag) and for master:
+# every version is a folder of the gh-pages branch (master, v1.2.0, ...), the start page leads to the newest release,
+# see docs/pages.py
+#
+# Setup, once: Settings -> Pages -> Source "Deploy from a branch", branch gh-pages, folder / (root).
+# The branch is created by the first run on master or for a release.
+name: docs
+
+on:
+  push:
+  pull_request:
+  release:
+    types: [published]
+  # start it manually in the Actions tab or with `gh workflow run docs.yml --ref <branch>`
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system libraries
+        # autodoc imports the Qt widgets and vtk, they need these libraries even without a display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --no-default-groups --group docs
+
+      - name: Build
+        # -W fails on warnings, --keep-going reports all of them at once
+        env:
+          # the folder of this version on GitHub Pages, marked in the version switcher
+          DOCS_VERSION: ${{ github.event.release.tag_name || github.ref_name }}
+        run: uv run sphinx-build -b html -W --keep-going docs docs/_build/html
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docs-html
+          path: docs/_build/html
+
+  publish:
+    needs: build
+    # a published release or version tag (publish.yml creates the release with the workflow token, which starts
+    # no workflow), or master after a push or started by hand
+    if: >-
+      github.event_name == 'release'
+      || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+      || (github.ref == 'refs/heads/master' && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    # one update of the gh-pages branch at a time, none is cancelled
+    concurrency:
+      group: gh-pages
+      cancel-in-progress: false
+    env:
+      VERSION: ${{ github.event.release.tag_name || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # only for docs/pages.py
+          sparse-checkout: docs/pages.py
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: docs-html
+          path: html
+
+      - name: Check out the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code --heads "$url" gh-pages > /dev/null; then
+            git clone --depth 1 --branch gh-pages "$url" site
+          else
+            git init -b gh-pages site
+            git -C site remote add origin "$url"
+          fi
+
+      - name: Update the site
+        run: python3 docs/pages.py site html "$VERSION"
+
+      - name: Push
+        working-directory: site
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The documentation of $VERSION did not change"
+            exit 0
+          fi
+          # one commit with the current site, older builds would make the branch grow with every push
+          git checkout -q --orphan site
+          git commit -q -m "Documentation of $VERSION (${GITHUB_SHA::7})"
+          git push -f origin site:gh-pages
