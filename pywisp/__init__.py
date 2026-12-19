@@ -4,7 +4,7 @@ from PyQt6 import QtCore  # noqa: F401
 
 __author__ = 'IACE'
 __email__ = 'jens.wurm@umit-tirol.at'
-__version__ = '1.1.1'
+__version__ = '2.0.0'
 #: tool-libs version (tag or branch) the rig software has to use, the examples are built with it
 TOOL_LIBS_VERSION = 'v0.2.1'
 
