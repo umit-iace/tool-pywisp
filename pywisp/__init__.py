@@ -6,7 +6,7 @@ __author__ = 'IACE'
 __email__ = 'jens.wurm@umit-tirol.at'
 __version__ = '1.1.1'
 #: tool-libs version (tag or branch) the rig software has to use, the examples are built with it
-TOOL_LIBS_VERSION = 'feature/tests'
+TOOL_LIBS_VERSION = 'v0.2.1'
 
 from .min import *
 from .connection import *
